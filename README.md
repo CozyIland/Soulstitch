@@ -4,7 +4,7 @@
 Läuft im Browser, auf PC und Handy.
 
 - **Spielen:** https://cozyiland.github.io/Soulstitch/ (sobald GitHub Pages eingeschaltet ist, siehe unten)
-- **Roadmap:** [`docs/ROADMAP.md`](docs/ROADMAP.md)
+- **Roadmap:** [`docs/ROADMAP.md`](docs/ROADMAP.md) · **Aktueller Stand:** [`docs/STAND.md`](docs/STAND.md)
 - **Story-Quellen:** [`docs/sprachmemos/`](docs/sprachmemos/README.md), [`docs/notizen/`](docs/notizen/)
 
 ## Steuerung
