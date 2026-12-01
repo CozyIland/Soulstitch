@@ -16,7 +16,7 @@
     },
     {
       "wave": 10,
-      "id": "veteran",
+      "id": "faust",
       "shards": 10
     },
     {
@@ -64,7 +64,8 @@
         "schildwache",
         "fechter",
         "raufbold",
-        "schnitter"
+        "schnitter",
+        "veteran"
       ]
     },
     {
@@ -75,7 +76,8 @@
         "raufbold",
         "schnitter",
         "schatten",
-        "schildwache"
+        "schildwache",
+        "veteran"
       ]
     },
     {

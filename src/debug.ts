@@ -64,6 +64,7 @@ export function initDebug(): void {
     attack: (id: GladAttackId) => fightDebug.attack(id),
     place: (x: number, f: number) => fightDebug.place(x, f),
     gladAt: (x: number) => fightDebug.gladAt(x),
+    hitGlad: (dmg: number) => fightDebug.hitGlad(dmg),
     shards: (n: number) => { prof.save.shards = n; },
     pile: () => go('abyss', 'Test'),
     kill: ACTIONS.win,

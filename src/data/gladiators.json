@@ -52,6 +52,68 @@
       "low": true,
       "blink": true,
       "both": true
+    },
+    "jab": {
+      "name": "Jab",
+      "tele": 0.3,
+      "act": 0.08,
+      "rec": 0.25,
+      "range": 48,
+      "dmg": 1,
+      "blockable": true,
+      "low": false
+    },
+    "haken": {
+      "name": "Haken",
+      "tele": 0.85,
+      "act": 0.16,
+      "rec": 0.75,
+      "range": 56,
+      "dmg": 2,
+      "blockable": true,
+      "low": false
+    },
+    "uppercut": {
+      "name": "Aufwärtshaken",
+      "tele": 0.6,
+      "act": 0.14,
+      "rec": 0.7,
+      "range": 46,
+      "dmg": 1,
+      "blockable": false,
+      "low": false,
+      "tall": true
+    },
+    "vorstoss": {
+      "name": "Vorstoß",
+      "tele": 0.45,
+      "act": 0.28,
+      "rec": 0.5,
+      "range": 0,
+      "dmg": 1,
+      "blockable": true,
+      "low": false,
+      "speed": 480,
+      "dist": [
+        70,
+        190
+      ]
+    },
+    "satz": {
+      "name": "Satz",
+      "tele": 0.6,
+      "act": 0.55,
+      "rec": 0.7,
+      "range": 46,
+      "dmg": 1,
+      "blockable": false,
+      "low": true,
+      "leap": true,
+      "both": true,
+      "dist": [
+        60,
+        320
+      ]
     }
   },
   "gladiators": [
@@ -100,6 +162,131 @@
       "accent": "#d8b25a"
     },
     {
+      "id": "faust",
+      "name": "Der Faustkämpfer",
+      "look": "faust",
+      "mentor": true,
+      "hp": 10,
+      "speed": 40,
+      "pause": [
+        1.0,
+        1.5
+      ],
+      "teleScale": 1.3,
+      "guard": 0.6,
+      "chain": 0.1,
+      "dmg": 2,
+      "attacks": [
+        "haken",
+        "uppercut",
+        "satz"
+      ],
+      "patterns": [
+        [
+          "haken"
+        ],
+        [
+          "haken",
+          "uppercut"
+        ],
+        [
+          "satz"
+        ],
+        [
+          "uppercut"
+        ]
+      ],
+      "phases": [
+        {
+          "at": 0.5,
+          "speed": 150,
+          "pause": [
+            0.3,
+            0.6
+          ],
+          "teleScale": 0.85,
+          "guard": 0.2,
+          "chain": 0.5,
+          "evade": 0.45,
+          "dmg": 1,
+          "attacks": [
+            "jab",
+            "vorstoss",
+            "uppercut",
+            "satz"
+          ],
+          "patterns": [
+            [
+              "jab",
+              "jab",
+              "jab"
+            ],
+            [
+              "jab",
+              "jab",
+              "uppercut"
+            ],
+            [
+              "vorstoss",
+              "jab"
+            ],
+            [
+              "satz",
+              "jab"
+            ],
+            [
+              "jab",
+              "vorstoss"
+            ]
+          ]
+        }
+      ],
+      "revive": {
+        "hp": 3,
+        "speed": 175,
+        "pause": [
+          0.25,
+          0.45
+        ],
+        "teleScale": 0.75,
+        "guard": 0.3,
+        "chain": 0.6,
+        "evade": 0.5,
+        "dmg": 2,
+        "attacks": [
+          "jab",
+          "haken",
+          "uppercut",
+          "vorstoss",
+          "satz"
+        ],
+        "patterns": [
+          [
+            "jab",
+            "jab",
+            "haken"
+          ],
+          [
+            "vorstoss",
+            "uppercut"
+          ],
+          [
+            "satz",
+            "jab",
+            "jab"
+          ],
+          [
+            "jab",
+            "uppercut",
+            "haken"
+          ]
+        ]
+      },
+      "body": "#b0846a",
+      "metal": "#e8e0d0",
+      "accent": "#e04030"
+    },
+    {
       "id": "veteran",
       "name": "Veteran",
       "hp": 20,
@@ -118,7 +305,8 @@
       ],
       "body": "#7a6656",
       "metal": "#7c8898",
-      "accent": "#e06040"
+      "accent": "#e06040",
+      "std": true
     },
     {
       "id": "champion",

@@ -32,6 +32,7 @@ import { A } from './attacks.ts';
 import { resolveHit } from './abilities.ts';
 import type { IncomingHit, HitResult, AbilityId } from './abilities.ts';
 import { newPlayer, readIntent, updatePlayer, drawPlayer } from './player.ts';
+import { hitDmg } from './gladiator.ts';
 import { createGlad, updateGlad, gladAttackBox, gladHurtbox, hurtGlad, gladDeflected, forceAttack, attackDef } from './gladiator.ts';
 import type { Glad, GladEvent } from './gladiator.ts';
 
@@ -174,7 +175,7 @@ function bossFoe(): Foe {
 }
 function gladFoe(g: Glad): Foe {
   return {
-    name: g.def.name, get hp() { return g.hp; }, max: g.max, accent: g.def.accent,
+    name: g.def.name, get hp() { return g.hp; }, get max() { return g.max; }, get accent() { return g.revived ? '#ffd040' : g.def.accent; },
     get x() { return g.x; }, y: GY - 34, hidden: false,
     box: () => gladHurtbox(g),
     hurt(dmg, dir, knock, heavy) {
@@ -238,13 +239,14 @@ function hurtPlayer(hit: IncomingHit, fromGlad = false): HitResult {
     if (fromGlad && glad) gladDeflected(glad, false);
     return r;
   }
-  damagePlayer(Math.sign(p.x - hit.x) || -p.f);
+  damagePlayer(Math.sign(p.x - hit.x) || -p.f, hit.dmg);
   return r;
 }
 
-function damagePlayer(dir: number): void {
+function damagePlayer(dir: number, dmg = 1): void {
   const p = world.p;
-  p.hp--; G.shake = 8; G.hitstop = BALANCE.hitstop.hurt;
+  p.hp = Math.max(0, p.hp - dmg);
+  if (dmg > 1) popup('−' + dmg, p.x, p.y - 50, '#ff6070', .8); G.shake = 8; G.hitstop = BALANCE.hitstop.hurt;
   burst(p.x, p.y - 17, 16, '#ff3838'); beep(120, .3, 'sawtooth', .08, -80);
   p.hurt = true; p.atk = null; p.blocking = false;
   p.vx = dir * BALANCE.hurtKnockback;
@@ -271,7 +273,9 @@ function winFight(): void {
   fightWon();
   spawnDrops(foe.x, foe.y, curRef ? fightReward(curRef) : 0);
   if (drops.length && firstTime('essenz')) popup(TEXTS.fight.essenceHint, W / 2, 118, '#9ff0ff', 3.2);
-  say(pickLine(speech()?.defeat), 2.4);
+  say(pickLine(speech()?.defeat), 2.6);
+  // Lehrmeister: nach dem ersten Sieg im Abgrund verfügbar
+  if (glad && glad.base.mentor) firstTime('mentor:' + glad.base.id);
 }
 
 function gladSound(e: GladEvent): void {
@@ -284,7 +288,19 @@ function gladSound(e: GladEvent): void {
     case 'swing': beep(180, .12, 'sawtooth', .05, -100); break;
     case 'charge': beep(90, .3, 'sawtooth', .07, 60); break;
     case 'wall': G.shake = Math.max(G.shake, 6); beep(70, .25, 'sawtooth', .08); burst(glad.x + glad.f * 14, GY - 20, 12, '#c08050', 140); break;
-    case 'guard': beep(820, .08, 'square', .05, 200); popup('SCHILD', glad.x, GY - 96, '#ffd27a'); break;
+    case 'guard': beep(820, .08, 'square', .05, 200); popup(glad.def.shield === false || glad.def.look ? 'DECKUNG' : 'SCHILD', glad.x, GY - 96, '#ffd27a'); break;
+    case 'land': G.shake = Math.max(G.shake, 7); beep(70, .25, 'sawtooth', .08); burst(glad.x, GY - 2, 16, '#c08050', 170); break;
+    case 'evade': beep(700, .06, 'triangle', .04, 300); popup(TEXTS.fight.evade, glad.x, GY - 96, '#ffd27a'); break;
+    case 'phase':
+      G.shake = Math.max(G.shake, 6); beep(110, .5, 'sawtooth', .07, 120); burst(glad.x, GY - 40, 24, glad.def.accent, 180);
+      say(pickLine(speech()?.phase), 2);
+      break;
+    case 'revive':
+      G.shake = 12; G.hitstop = BALANCE.hitstop.heavy; beep(90, .7, 'sawtooth', .08, 200); setTimeout(() => beep(180, .5, 'square', .05, 300), 250);
+      burst(glad.x, GY - 40, 40, '#ffd040', 220); seep(glad.x, GY - 40, 10);
+      popup(TEXTS.fight.revive, glad.x, GY - 110, '#ffd040', 1.6);
+      say(pickLine(speech()?.revive), 2.2);
+      break;
     case 'clang': beep(1400, .05, 'square', .05, -600); burst(glad.x + glad.f * 12, GY - 40, 8, '#ffd27a', 130); break;
     case 'stagger': beep(300, .2, 'triangle', .05, -150); break;
     case 'trip': beep(140, .3, 'triangle', .07, -90); say(pickLine(speech()?.trip), 1.6); break;
@@ -301,7 +317,7 @@ function updGlad(dt: number): void {
   const box = gladAttackBox(glad);
   if (box && overlap(box, playerBox(p))) {
     const a = GLAD_ATTACKS[glad.atk];
-    const r = hurtPlayer({ x: glad.x, dmg: a.dmg, blockable: a.blockable }, true);
+    const r = hurtPlayer({ x: glad.x, dmg: hitDmg(glad), blockable: a.blockable }, true);
     if (r !== 'evade') glad.hitDone = true;
   }
 }
@@ -641,7 +657,7 @@ export const fightDebug = {
   info: () => ({
     phase, n: fightNo(), wave: waveNo(), max: world.foe ? world.foe.max : 0, name: world.foe ? world.foe.name : '', hp: world.foe ? world.foe.hp : 0,
     php: world.p ? world.p.hp : 0, px: world.p ? world.p.x : 0, py: world.p ? world.p.y : 0, eb: eb.length, pb: pb.length,
-    glad: glad ? { state: glad.state, atk: glad.atk, x: glad.x, tx: glad.tx } : null,
+    glad: glad ? { state: glad.state, atk: glad.atk, x: glad.x, tx: glad.tx, phase: glad.phase, revived: glad.revived, air: glad.air, max: glad.max } : null,
     talk: phase === 'talk' ? talk[talkI] : null, drops: drops.length, got,
   }),
   kill: () => {
@@ -655,4 +671,6 @@ export const fightDebug = {
   /** Spielfigur an eine Stelle setzen und ausrichten */
   place: (x: number, f: number) => { if (world.p) { world.p.x = x; world.p.f = f; world.p.mf = f; } },
   gladAt: (x: number) => { if (glad) glad.x = x; },
+  /** Gegner direkt treffen (wie ein Schlag der Spielfigur), z. B. um Phasen zu testen */
+  hitGlad: (dmg: number) => { if (glad && phase === 'play') world.foe.hurt(dmg, glad.x >= world.p.x ? 1 : -1, 0, false); },
 };

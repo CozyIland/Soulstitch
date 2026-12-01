@@ -45,7 +45,9 @@
     "collect": "Essenz einsammeln",
     "collected": "{money} eingesammelt",
     "essenceHint": "Seelenessenz – nur du kannst sie sehen",
-    "talkSkip": "Tippen / Enter: weiter"
+    "talkSkip": "Tippen / Enter: weiter",
+    "evade": "AUSGEWICHEN",
+    "revive": "ZWEITER WIND"
   },
   "abyss": {
     "first": "Deine Seele braucht einen Körper. Näh dir einen zusammen.",
@@ -251,6 +253,35 @@
       "trip": [],
       "defeat": [
         "Unmöglich …"
+      ]
+    },
+    "faust": {
+      "first": [
+        "Du kämpfst wie ein Sack Knochen.",
+        "Komm her. Ich zeig dir, was ein Körper kann."
+      ],
+      "intro": [
+        [
+          "Wieder da? Hände hoch, Deckung!"
+        ],
+        [
+          "Diesmal pass ich nicht auf dich auf."
+        ]
+      ],
+      "hurt": [
+        "Gut!",
+        "Mehr davon!",
+        "Na also!"
+      ],
+      "trip": [],
+      "phase": [
+        "Genug aufgewärmt. Jetzt wird's schnell!"
+      ],
+      "revive": [
+        "Noch nicht! Eine Runde noch!"
+      ],
+      "defeat": [
+        "Nicht schlecht, Kleiner. Komm runter in den Abgrund – ich bring dir was bei."
       ]
     }
   }

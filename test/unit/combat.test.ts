@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolveHit, ABILITY_IDS, JUMP, DODGE, BLOCK } from '../../src/game/abilities.ts';
 import type { Intent } from '../../src/game/abilities.ts';
-import { createGlad, updateGlad, gladAttackBox, hurtGlad, forceAttack, gladDeflected, enraged } from '../../src/game/gladiator.ts';
+import { createGlad, updateGlad, gladAttackBox, gladHurtbox, hurtGlad, forceAttack, gladDeflected, enraged, hitDmg } from '../../src/game/gladiator.ts';
 import { overlap, playerBox } from '../../src/game/world.ts';
 import type { Player } from '../../src/game/world.ts';
 import { computeStats } from '../../src/game/stats.ts';
@@ -115,7 +115,7 @@ test('Lauf: 25 Wellen, Welle n hat n Lebenspunkte, Hauptkämpfe an festen Stelle
   assert.equal(waveHp(1), 1);
   assert.equal(waveHp(25), 25);
   const at = (w: number) => { const f = run[w - 1]; return f.kind === 'gladiator' ? f.id : ''; };
-  assert.deepEqual([1, 5, 10, 15, 20, 25].map(at), ['vater', 'rekrut', 'veteran', 'champion', 'doppelklinge', 'magier']);
+  assert.deepEqual([1, 5, 10, 15, 20, 25].map(at), ['vater', 'rekrut', 'faust', 'champion', 'doppelklinge', 'magier']);
   // dazwischen nur Standardgegner, nie zweimal derselbe hintereinander
   for (let w = 2; w <= 24; w++) {
     if ([5, 10, 15, 20].includes(w)) continue;
@@ -172,4 +172,77 @@ test('der Alte stolpert, wenn er beim Sturmangriff gegen die Wand rennt', () => 
   for (let i = 0; i < 200 && g.state !== 'stagger'; i++) ev.push(...updateGlad(g, 0.02, AR - 10));
   assert.equal(g.state, 'stagger');
   assert.ok(ev.includes('trip'));
+});
+
+test('Faustkämpfer: erst langsam und stark, ab halben Lebenspunkten schnell und schwach', () => {
+  const g = createGlad({ ...GLADIATOR.faust, hp: 10, evade: 0 });
+  assert.equal(g.phase, -1);
+  assert.equal(g.def.dmg, 2);
+  const slow = g.def.speed;
+  for (let i = 0; i < 4; i++) { g.state = 'rec'; g.recent = 0; hurtGlad(g, 1, 1, 0, false); }
+  assert.equal(g.hp, 6);
+  assert.equal(g.phase, -1, 'bei 6 Lebenspunkten noch langsam');
+  g.state = 'rec';
+  const r = hurtGlad(g, 1, 1, 0, false);
+  assert.equal(r.ev, 'phase');
+  assert.equal(g.hp, 5);
+  assert.equal(g.state, 'roar');
+  assert.ok(g.def.speed > slow * 2);
+  assert.equal(g.def.dmg, 1);
+});
+
+test('Faustkämpfer: zusätzliches Leben – steht wieder auf, schneller und stärker', () => {
+  const g = createGlad({ ...GLADIATOR.faust, hp: 10 });
+  g.hp = 1; g.state = 'rec';
+  const fast = { ...GLADIATOR.faust, ...GLADIATOR.faust.phases![0] }.speed!;
+  const r = hurtGlad(g, 1, 1, 0, false);
+  assert.equal(r.ev, 'revive');
+  assert.equal(g.revived, true);
+  assert.equal(g.hp, GLADIATOR.faust.revive!.hp);
+  assert.equal(g.max, g.hp);
+  assert.ok(g.def.speed! > fast);
+  assert.equal(g.def.dmg, 2);
+  // während er aufsteht, wirkt nichts
+  assert.equal(hurtGlad(g, 1, 1, 0, false).ok, false);
+  g.state = 'rec'; g.hp = 1;
+  hurtGlad(g, 1, 1, 0, false);
+  assert.equal(g.state, 'dead', 'das zweite Mal bleibt er liegen');
+});
+
+test('Faustkämpfer weicht beim Laufen aus und kontert', () => {
+  const g = createGlad({ ...GLADIATOR.faust, hp: 10, evade: 1 });
+  g.state = 'walk';
+  const r = hurtGlad(g, 1, 1, 0, false);
+  assert.deepEqual(r, { ok: false, ev: 'evade' });
+  assert.equal(g.hp, 10);
+  for (let i = 0; i < 30 && (g.state as string) === 'evade'; i++) updateGlad(g, 0.02, 200);
+  assert.equal(g.state, 'tele');
+});
+
+test('Angriffsmuster laufen nacheinander ab', () => {
+  const g = createGlad({ ...GLADIATOR.faust, hp: 10, patterns: [['jab', 'jab', 'uppercut']], attacks: ['jab'] });
+  assert.equal(g.next, 'jab');
+  assert.deepEqual(g.queue, ['jab', 'uppercut']);
+  g.x = 300; g.state = 'walk';
+  const seen: string[] = [];
+  for (let i = 0; i < 400 && seen.length < 3; i++) { const ev = updateGlad(g, 0.01, 280); if (ev.includes('tele')) seen.push(g.atk!); }
+  assert.deepEqual(seen, ['jab', 'jab', 'uppercut']);
+});
+
+test('Satz trifft erst bei der Landung, Aufwärtshaken auch in der Luft', () => {
+  const g = createGlad({ ...GLADIATOR.faust, hp: 10 }, 400);
+  forceAttack(g, 'satz', 250);
+  assert.equal(g.tx, 250);
+  for (let i = 0; i < 200 && g.state === 'tele'; i++) updateGlad(g, 0.01, 250);
+  updateGlad(g, 0.1, 250);
+  assert.ok(g.air > 20, 'in der Luft');
+  assert.equal(gladAttackBox(g), null);
+  assert.ok(gladHurtbox(g).y < GY - 62 - 20, 'Trefferfläche wandert mit');
+  for (let i = 0; i < 100 && g.t < g.dur * 0.85; i++) updateGlad(g, 0.01, 250);
+  assert.ok(overlap(gladAttackBox(g)!, playerBox(player({ x: 250 }))));
+  const u = createGlad({ ...GLADIATOR.faust, hp: 10 }, 300);
+  forceAttack(u, 'uppercut', 280);
+  for (let i = 0; i < 200 && u.state === 'tele'; i++) updateGlad(u, 0.01, 280);
+  assert.ok(overlap(gladAttackBox(u)!, playerBox(player({ x: 280, y: GY - 60 }))), 'trifft auch beim Springen');
+  assert.equal(hitDmg(u), 2);
 });

@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test';
 
 interface DbgState {
   scene: string; phase: string; n: number; name: string; hp: number; php: number; pb: number; py: number;
-  glad: { state: string; atk: string | null; x: number; tx: number } | null;
+  glad: { state: string; atk: string | null; x: number; tx: number; phase: number; revived: boolean; air: number; max: number } | null;
   talk: string | null; drops: number; got: number; wave: number; max: number;
   run: { i: number; shards: number } | null; last: { result: string; shards: number; won: number } | null;
 }
@@ -148,6 +148,46 @@ test.describe('Ablauf', () => {
       expect(s.wave).toBe(3 + k);
       expect(s.max).toBe(3 + k);
     }
+  });
+
+  test('Faustkämpfer in Welle 10: zwei Phasen, zusätzliches Leben, danach Lehrmeister im Abgrund', async ({ page }) => {
+    test.setTimeout(60_000);
+    await call(page, 'god', true);
+    await call(page, 'fight', 'faust');
+    await waitPhase(page, 'talk');
+    expect((await dbg(page)).wave).toBe(10);
+    expect((await dbg(page)).max).toBe(10);
+    for (let i = 0; i < 4 && (await dbg(page)).phase === 'talk'; i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(350); }
+    await waitPhase(page, 'play');
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: 'test-results/faust-1.png' });
+    // auf 5 Lebenspunkte: schnelle Phase (Ausweichen kann einzelne Treffer schlucken)
+    for (let i = 0; i < 40 && (await dbg(page)).hp > 5; i++) { await call(page, 'hitGlad', 1); await page.waitForTimeout(60); }
+    await expect.poll(async () => (await dbg(page)).glad?.phase).toBe(0);
+    await page.waitForTimeout(1800);
+    await page.screenshot({ path: 'test-results/faust-2.png' });
+    // „tot“ – steht mit dem zusätzlichen Leben wieder auf
+    for (let i = 0; i < 80 && !(await dbg(page)).glad?.revived; i++) { await call(page, 'hitGlad', 1); await page.waitForTimeout(60); }
+    expect((await dbg(page)).glad?.revived).toBe(true);
+    expect((await dbg(page)).max).toBe(3);
+    expect((await dbg(page)).phase).toBe('play');
+    await page.waitForTimeout(1600);
+    await page.screenshot({ path: 'test-results/faust-3.png' });
+    await call(page, 'kill');
+    await expect.poll(async () => (await dbg(page)).wave, { timeout: 15_000 }).toBe(11);
+    expect((await save(page)).seen).toContain('mentor:faust');
+    // Lehrmeister: Fähigkeits-Limit 2 kaufen
+    await call(page, 'shards', 60);
+    await call(page, 'pile');
+    await waitScene(page, 'abyss');
+    await tap(page, 387, 20);                 // Knopf „Lehrmeister“
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: 'test-results/faust-mentor.png' });
+    await tap(page, 378, 145);                // „Zwei Fähigkeiten“: auswählen
+    await tap(page, 378, 145);                // … und lernen
+    const s = await save(page);
+    expect(s.limit).toBe(2);
+    expect(s.shards).toBe(10);
   });
 
   test('der Magier: alle Angriffe laufen ohne Fehler', async ({ page }) => {

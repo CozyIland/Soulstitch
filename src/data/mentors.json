@@ -1,0 +1,11 @@
+{
+  "faust": {
+    "name": "Der Faustkämpfer",
+    "button": "🥊 Lehrmeister",
+    "greet": "Na, Kleiner? Ein Körper kann mehr als eine Sache gleichzeitig. Ich zeig's dir – gegen Essenz.",
+    "offers": [
+      { "id": "limit2", "n": "Zwei Fähigkeiten gleichzeitig", "d": "Dein Körper nutzt zwei seiner Fähigkeiten auf einmal.", "price": 50, "limit": 2 },
+      { "id": "limit3", "n": "Alle drei Fähigkeiten", "d": "Alles zugleich, was dein Körper kann.", "price": 150, "limit": 3 }
+    ]
+  }
+}

@@ -18,6 +18,7 @@ import { canEquip, owned, reach } from '../game/stats.ts';
 import { go } from '../game/scenes.ts';
 import type { Scene } from '../game/scenes.ts';
 import { startRun, fightsFrom, TEST_FIGHTS } from '../game/run.ts';
+import { updMentor, drawMentor, drawMentorButton } from './mentor.ts';
 
 // ---------- Leichenhaufen: Körperteile tauschen und kaufen ----------
 let pSel=0,pCol=0,oSel=0,pileMsg='',pileBuy=-1;
@@ -50,6 +51,7 @@ function drawPile(){
   drawBody(112,264,3.4,prof.save.eq,{run:0,dead:true});
   const sp=soulPos();soulTrail(sp.x,sp.y,1);soulFlame(sp.x,sp.y,1);drawFx();
   drawPileUI(1);
+  drawMentor();
 }
 function drawPileUI(al:number){
   ctx.globalAlpha=al;
@@ -58,6 +60,7 @@ function drawPileUI(al:number){
   txt(moneyLabel(),W-58,8,'#8fe6ff','right',17,true);
   txt(TEXTS.money.rate,W-58,28,'#6e8a96','right',9);
   txt(pileMsg,14,40,'#d0c8b0','left',12);
+  drawMentorButton();
   const s=stats(),act=activeAbilities(s);
   rr(ctx,8,266,214,86,6);ctx.fillStyle='rgba(16,10,12,.82)';ctx.fill();
   txt('FÄHIGKEITEN · '+act.length+' von '+prof.save.limit+' aktiv',16,269,'#9a8a80','left',9,true);
@@ -183,7 +186,7 @@ function drawPossess(){
 /** Abgrund: Körper wählen. arg = Meldung oben; ohne arg bleibt die Auswahl, wie sie war. */
 export const abyssScene:Scene={
   enter:(m)=>{if(typeof m==='string')resetPile(m)},
-  update:(dt)=>{updPile();updFx(dt)},
+  update:(dt)=>{if(!updMentor(dt))updPile();updFx(dt)},
   draw:drawPile,
 };
 /** Run-Ende nach dem Tod: die Seele sinkt durch den Schacht herab. */

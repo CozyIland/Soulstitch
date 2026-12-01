@@ -36,7 +36,8 @@ export function fightsFrom(start: FightRef): FightRef[] {
   if (start.kind === 'boss') return BOSSES.map((_, i) => ({ kind: 'boss' as const, n: i + 1 })).slice(start.n - 1);
   const run = buildRun();
   const i = start.wave ? start.wave - 1 : run.findIndex((f) => f.kind === 'gladiator' && f.id === start.id);
-  if (i < 0) return [{ kind: 'gladiator', id: start.id, wave: 1 }, ...run.slice(1)]; // Standardgegner, der nicht gewürfelt wurde
+  // Standardgegner, der in diesem Lauf nicht gewürfelt wurde: mit seinen eigenen Lebenspunkten vorneweg
+  if (i < 0) return [{ kind: 'gladiator', id: start.id }, ...run.slice(1)];
   run[i] = { kind: 'gladiator', id: start.id, wave: i + 1 };
   return run.slice(i);
 }

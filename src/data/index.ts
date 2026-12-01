@@ -6,6 +6,7 @@ import balanceJson from './balance.json' with { type: 'json' };
 import textsJson from './texts.json' with { type: 'json' };
 import gladJson from './gladiators.json' with { type: 'json' };
 import runJson from './run.json' with { type: 'json' };
+import mentorsJson from './mentors.json' with { type: 'json' };
 import type { AttackName, MoveName, ShapeName, AbilityId } from '../game/constants.ts';
 
 export type SlotType = 'kopf' | 'brust' | 'herz' | 'arm' | 'bein';
@@ -55,7 +56,7 @@ export const BALANCE = balanceJson;
 export const TEXTS = textsJson;
 
 // ---------- Gladiatoren (Nahkampf-Gegner) ----------
-export type GladAttackId = 'hieb' | 'feger' | 'sturm' | 'stoss' | 'blink';
+export type GladAttackId = 'hieb' | 'feger' | 'sturm' | 'stoss' | 'blink' | 'jab' | 'haken' | 'uppercut' | 'vorstoss' | 'satz';
 export interface GladAttack {
   name: string;
   tele: number;   // Ankündigung in Sekunden (wird mit teleScale des Gladiators multipliziert)
@@ -68,9 +69,19 @@ export interface GladAttack {
   speed?: number; // nur Sturmangriff
   blink?: boolean; // Schattenschritt: erscheint am markierten Punkt hinter der Spielfigur
   both?: boolean;  // trifft zu beiden Seiten
+  leap?: boolean;  // Satz: springt im Bogen auf die Stelle der Spielfigur, trifft erst bei der Landung
+  tall?: boolean;  // trifft auch in der Luft (Aufwärtshaken): nicht überspringbar
+  dist?: [number, number]; // gewünschter Abstand zum Start (sonst aus der Reichweite)
+}
+
+/** Kampfphase: ab at (Anteil der Lebenspunkte) gelten diese Werte statt der Grundwerte */
+export interface GladPhase {
+  at: number;
+  speed?: number; pause?: [number, number]; teleScale?: number; guard?: number; chain?: number;
+  evade?: number; dmg?: number; attacks?: GladAttackId[]; patterns?: GladAttackId[][];
 }
 /** Aussehen: Gladiator (Standard), der Alte (Vater) oder der Magier */
-export type GladLook = 'gladiator' | 'vater' | 'magier';
+export type GladLook = 'gladiator' | 'vater' | 'magier' | 'faust';
 export interface GladiatorDef {
   id: string; name: string; hp: number; speed: number;
   look?: GladLook;
@@ -85,6 +96,13 @@ export interface GladiatorDef {
   clumsy?: boolean;        // stolpert, wenn er beim Sturmangriff gegen die Wand rennt
   /** ab at (Anteil der Lebenspunkte) kürzere Pausen und Ankündigungen */
   enrage?: { at: number; pause: number; teleScale: number };
+  dmg?: number;            // Schaden jedes Treffers (sonst der des Angriffs)
+  evade?: number;          // Wahrscheinlichkeit, einem Schlag nach hinten auszuweichen (beim Laufen/Warten)
+  patterns?: GladAttackId[][]; // Angriffsmuster: feste Folgen statt einzelner Zufallsangriffe
+  phases?: GladPhase[];    // Phasen nach Lebenspunkten (absteigend nach at)
+  /** zusätzliches Leben: steht nach dem „Tod“ mit hp Lebenspunkten und diesen Werten wieder auf */
+  revive?: Omit<GladPhase, 'at'> & { hp: number };
+  mentor?: boolean;        // Lehrmeister: nach dem ersten Sieg im Abgrund verfügbar
   body: string; metal: string; accent: string;
 }
 export const GLAD_ATTACKS = gladJson.attacks as Record<GladAttackId, GladAttack>;
@@ -109,7 +127,7 @@ export const SHARDS_PER_ESSENCE = runJson.shardsPerEssence;
 
 // ---------- Sprüche (Vater, Magier …) ----------
 /** first: beim allerersten Treffen, intro: danach reihum (eine Gruppe pro Lauf), hurt/trip/defeat: einzelne Sprüche */
-export interface Speech { first: string[]; intro: string[][]; hurt: string[]; trip: string[]; defeat: string[] }
+export interface Speech { first: string[]; intro: string[][]; hurt: string[]; trip: string[]; defeat: string[]; phase?: string[]; revive?: string[] }
 export const SPEECH = textsJson.speech as Record<string, Speech>;
 
 export function fightName(f: FightRef): string {
@@ -120,3 +138,10 @@ export function fightName(f: FightRef): string {
 export function fmt(text: string, vars: Record<string, string | number>): string {
   return text.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
 }
+
+// ---------- Lehrmeister im Abgrund ----------
+/** Ein Angebot: erhöht das Fähigkeits-Limit (wie viele Fähigkeiten des Körpers gleichzeitig wirken) */
+export interface MentorOffer { id: string; n: string; d: string; price: number; limit: number }
+export interface MentorDef { name: string; button: string; greet: string; offers: MentorOffer[] }
+/** Schlüssel = ID des Gegners, der nach dem ersten Sieg zum Lehrmeister wird */
+export const MENTORS = mentorsJson as Record<string, MentorDef>;

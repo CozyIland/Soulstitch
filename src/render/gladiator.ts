@@ -49,11 +49,15 @@ export function drawGladiator(g: Glad): void {
   // Schattenschritt: der Magier verblasst an der alten Stelle
   const fade = g.state === 'tele' && g.atk === 'blink' ? 1 - 0.85 * clamp(g.t / g.dur, 0, 1) : 1;
   ctx.globalAlpha = fade;
-  // Schatten
-  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(g.x, GY + 4, 22, 5, 0, 0, TAU); ctx.fill();
+  // Schatten (wird kleiner, wenn er in der Luft ist)
+  const sk = 1 - Math.min(0.6, g.air / 160);
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(g.x, GY + 4, 22 * sk, 5 * sk, 0, 0, TAU); ctx.fill();
+  ctx.save(); ctx.translate(0, -g.air);
   if (look === 'vater') drawVater(g, P);
   else if (look === 'magier') drawMagier(g, P);
+  else if (look === 'faust') drawFaust(g);
   else drawWarrior(g, P);
+  ctx.restore();
   ctx.globalAlpha = 1;
   trail(g);
 }
@@ -63,11 +67,27 @@ function telegraph(g: Glad): void {
   if (g.state !== 'tele') return;
   const a = attackDef(g)!, k = clamp(g.t / g.dur, 0, 1);
   const col = a.blockable ? '#ffd040' : '#ff3828';
-  // beim Schattenschritt gilt die Warnung dem Zielpunkt
-  const x = a.blink ? g.tx : g.x;
+  // beim Schattenschritt und beim Satz gilt die Warnung dem Zielpunkt
+  const x = a.blink || a.leap ? g.tx : g.x;
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.25 + 0.35 * k;
   circ(ctx, x, GY - 34, 34 + 6 * Math.sin(G.time * 20), a.blockable ? 'rgba(255,200,60,.35)' : 'rgba(255,60,40,.4)');
   ctx.restore(); ctx.globalAlpha = 1;
+  if (a.leap) {
+    // Landeplatz: Kreis am Boden und Streifen zu beiden Seiten
+    ctx.strokeStyle = (G.time * 12 | 0) % 2 ? '#ff5040' : '#c03020'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(x, GY + 2, 12 + 12 * k, 4.5, 0, 0, TAU); ctx.stroke();
+    ctx.fillStyle = (G.time * 12 | 0) % 2 ? 'rgba(255,60,40,.45)' : 'rgba(255,160,60,.35)';
+    ctx.fillRect(x - a.range, GY - 3, a.range * 2, 4);
+  }
+  if (a.tall) {
+    // Aufwärtshaken: Pfeile nach oben vor ihm – auch in der Luft nicht sicher
+    for (let t = 0; t < 4; t++) {
+      const ax = g.x + g.f * 28, ay = GY - 20 - t * 26;
+      ctx.globalAlpha = ((G.time * 10 | 0) + 4 - t) % 4 ? 0.3 : 1;
+      poly(ctx, [ax - 7, ay + 4, ax, ay - 6, ax + 7, ay + 4, ax, ay], '#ff5040', null);
+    }
+    ctx.globalAlpha = 1;
+  }
   if (a.blink) {
     // dunkler Riss im Boden, wo er auftaucht, und Rauch an der alten Stelle
     ctx.fillStyle = 'rgba(20,8,24,' + (0.4 + 0.4 * k) + ')'; ctx.beginPath(); ctx.ellipse(x, GY + 2, 14 + 10 * k, 4, 0, 0, TAU); ctx.fill();
@@ -85,7 +105,7 @@ function telegraph(g: Glad): void {
     const by = GY - 92 - Math.sin(G.time * 12) * 2;
     circ(ctx, x, by, 9, '#140e10'); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
     txt(a.blockable ? '!' : '!!', x, by - 7, col, 'center', 13, true);
-    if (g.atk === 'sturm') {
+    if (a.speed) {
       for (let t = 30; t < 170; t += 24) {
         const ax = g.x + g.f * t;
         ctx.globalAlpha = ((G.time * 10 | 0) + (t / 24 | 0)) % 3 ? 0.35 : 1;
@@ -325,15 +345,106 @@ function drawMagier(g: Glad, P: Pose): void {
   ctx.restore();
 }
 
+/** Der Faustkämpfer: nackter Oberkörper, Stirnband, bandagierte Fäuste, Boxerhaltung */
+function drawFaust(g: Glad): void {
+  const d = g.def, { L, fl, C, D, seg, stitch, light, begin } = kit(g);
+  const k = g.dur > 0 ? clamp(g.t / g.dur, 0, 1) : 0, e = ease(k), sq = Math.sqrt(k);
+  const bob = Math.sin(G.time * (g.phase >= 0 || g.revived ? 9 : 4)) * 0.6;
+  let lean = 0, crouch = 0, legs = 0, run = false;
+  // Fäuste relativ zur Schulter: vordere (F) und hintere (B)
+  let F: [number, number] = [8, 1 + bob], B: [number, number] = [5, 3 + bob];
+  const atk = g.atk;
+  switch (g.state) {
+    case 'walk': legs = Math.sin(g.walk); break;
+    case 'guard': F = [7, -6]; B = [6, -4]; crouch = 0.25; break;
+    case 'evade': lean = -0.4; F = [4, -4]; B = [2, -2]; break;
+    case 'rec': F = [7, 9]; B = [3, 9]; crouch = 0.15 + Math.sin(G.time * 7) * 0.05; break;
+    case 'stagger': lean = -0.3 + Math.sin(G.time * 18) * 0.06; F = [5, 8 + Math.sin(G.time * 20) * 2]; B = [-2, 7]; break;
+    case 'roar': F = [9, -13 + Math.sin(G.time * 16)]; B = [-6, -12]; lean = -0.15; crouch = 0.1; break;
+    case 'tele':
+      if (atk === 'jab') { F = [lerp(8, 4, e), 1]; lean = -0.05 * k; }
+      else if (atk === 'haken') { F = [lerp(8, -7, e), lerp(1, -3, e)]; lean = -0.22 * e; crouch = 0.2 * k; }
+      else if (atk === 'uppercut') { F = [lerp(8, 5, e), lerp(1, 12, e)]; crouch = 0.9 * e; lean = 0.08 * k; }
+      else if (atk === 'vorstoss') { lean = -0.2 * e; crouch = 0.4 * e; F = [lerp(8, 5, e), 0]; }
+      else if (atk === 'satz') { crouch = e; F = [6, lerp(1, 6, e)]; B = [3, lerp(3, 7, e)]; }
+      break;
+    case 'act':
+      if (atk === 'jab') { F = [lerp(4, 18, sq), 0]; lean = 0.12; }
+      else if (atk === 'haken') { F = [lerp(-7, 17, sq), -3 - Math.sin(Math.PI * sq) * 6]; lean = 0.28; }
+      else if (atk === 'uppercut') { F = [lerp(5, 11, sq), lerp(12, -16, sq)]; crouch = 0.9 * (1 - sq); lean = -0.1 * sq; }
+      else if (atk === 'vorstoss') { F = [18, 0]; lean = 0.35; run = true; legs = Math.sin(G.time * 30); }
+      else if (atk === 'satz') { const land = k > 0.8; F = land ? [10, 10] : [5, -13]; B = land ? [4, 10] : [0, -12]; crouch = land ? 0.7 : 0.3; }
+      break;
+  }
+  const legLen = 13, hip = -legLen + crouch * 5, th = 14, sh = hip - th + 3, hy = hip - th - 5.5;
+  begin();
+  ctx.rotate(lean);
+  // Beine in Schrittstellung
+  const sw = legs * 5;
+  const footB = run ? -5 - sw : -5 + sw, footF = run ? 5 + sw : 5 - sw;
+  seg(-2.5, hip, footB - crouch * 3, -1, 4.4, D(d.body));
+  seg(2.5, hip, footF + crouch * 2, -1, 4.4, C(d.body));
+  for (const [fx, col] of [[footB - crouch * 3, D('#3a2c2a')], [footF + crouch * 2, C('#3a2c2a')]] as [number, string][]) {
+    rr(ctx, fx - 2, -2.6, 6, 3, 1.2); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = L * 0.8; ctx.stroke();
+  }
+  // Arm mit Ellbogen (Schulter → Faust), Faust bandagiert
+  const arm = (sx: number, sy: number, hx: number, hy2: number, col: string, wrap: string) => {
+    const dx = hx - sx, dy = hy2 - sy, dist = Math.min(Math.hypot(dx, dy), 13.5) || 1, l = 7;
+    const mx = sx + dx / 2, my = sy + dy / 2, h = Math.sqrt(Math.max(0, l * l - (dist / 2) * (dist / 2)));
+    const ex = mx - (dy / dist) * h * -1, ey = my + (dx / dist) * h; // Ellbogen nach unten/hinten
+    seg(sx, sy, ex, ey, 4, col); seg(ex, ey, hx, hy2, 3.6, col);
+    circ(ctx, hx, hy2, 3.3, wrap); ctx.strokeStyle = OUT; ctx.lineWidth = L; ctx.beginPath(); ctx.arc(hx, hy2, 3.3, 0, TAU); ctx.stroke();
+    if (!fl) { ctx.strokeStyle = 'rgba(23,16,19,.45)'; ctx.lineWidth = L * 0.45; ctx.beginPath(); ctx.moveTo(hx - 2.6, hy2 - 1); ctx.lineTo(hx + 2.6, hy2 - 1.6); ctx.moveTo(hx - 2.4, hy2 + 1.2); ctx.lineTo(hx + 2.4, hy2 + 0.6); ctx.stroke(); }
+  };
+  // hinterer Arm
+  arm(-2, sh + 1, B[0] - 1, sh + B[1], D(d.body), D(d.metal));
+  // Oberkörper: breit, Muskeln, Nähte
+  const torso = () => { ctx.beginPath(); ctx.moveTo(-7, sh - 1); ctx.lineTo(7.5, sh - 1.5); ctx.lineTo(5, hip); ctx.lineTo(-5, hip); ctx.closePath(); };
+  torso(); ctx.fillStyle = C(d.body); ctx.fill(); light(-6, sh, 6, hip);
+  torso(); ctx.strokeStyle = OUT; ctx.lineWidth = L; ctx.stroke();
+  if (!fl) {
+    ctx.strokeStyle = 'rgba(23,16,19,.5)'; ctx.lineWidth = L * 0.5; ctx.beginPath();
+    ctx.moveTo(0, sh + 1); ctx.lineTo(0.5, sh + 5); ctx.moveTo(-3, sh + 5); ctx.quadraticCurveTo(0.5, sh + 6.5, 4, sh + 5);
+    ctx.moveTo(-2, hip - 4); ctx.lineTo(3, hip - 4); ctx.stroke();
+    stitch(-4, sh + 2, 0.9); stitch(3.5, hip - 2, 0.8);
+  }
+  // Hose mit Gürtel
+  poly(ctx, [-5.5, hip - 1.5, 5.5, hip - 1.5, 6.5, hip + 5, 1, hip + 5, 0, hip + 2.5, -1, hip + 5, -6.5, hip + 5], C('#3a3448'), OUT, L);
+  seg(-5.5, hip - 1.2, 5.5, hip - 1.2, 1.3, C(d.accent));
+  // Kopf: kahl, Stirnband mit wehenden Enden, Narbe
+  circ(ctx, 1.5, hy, 5.6, C(d.body)); ctx.strokeStyle = OUT; ctx.lineWidth = L; ctx.beginPath(); ctx.arc(1.5, hy, 5.6, 0, TAU); ctx.stroke();
+  const wave = Math.sin(G.time * 8) * 1.2;
+  poly(ctx, [-4, hy - 2, -9, hy - 3 + wave, -8.5, hy - 0.5 + wave], C(d.accent), OUT, L * 0.8);
+  poly(ctx, [-4, hy - 1.5, -8, hy + 1.5 - wave, -7, hy + 3 - wave], C(d.accent), OUT, L * 0.8);
+  seg(-4, hy - 2.6, 7, hy - 3, 1.8, C(d.accent));
+  if (!fl) {
+    const glow = g.revived ? '#ffd040' : g.state === 'tele' ? '#ff4a30' : '#2a1c1e';
+    if (g.revived || g.state === 'tele') { ctx.shadowColor = glow; ctx.shadowBlur = 7; }
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.ellipse(4.6, hy - 0.4, 0.9, 1.1, 0, 0, TAU); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(23,16,19,.6)'; ctx.lineWidth = L * 0.5; ctx.beginPath();
+    ctx.moveTo(3, hy + 2.8); ctx.lineTo(6.5, hy + 2.6); ctx.moveTo(-0.5, hy - 1); ctx.lineTo(1.5, hy + 2); ctx.stroke();
+  }
+  // vorderer Arm (Schlagarm)
+  arm(3, sh + 1, F[0] + 3, sh + F[1], C(d.body), C(d.metal));
+  ctx.restore();
+  // ab der zweiten Phase dampft er, mit dem zusätzlichen Leben glüht er golden
+  if ((g.phase >= 0 || g.revived) && !fl && (G.time * 20 | 0) % 3 === 0) {
+    G.fx.push({ x: g.x + (Math.random() - 0.5) * 18, y: GY - 40 - g.air - Math.random() * 20, vx: 0, vy: -30, life: 0.5, col: g.revived ? '#ffd040' : 'rgba(255,255,255,.5)', r: g.revived ? 2 : 3 });
+  }
+}
+
 /** Spur des laufenden Angriffs: Hiebbogen, Fegelinie, Stoß oder Bodenwelle */
 function trail(g: Glad): void {
   // Hiebspur während des Schlags
-  if (g.state === 'act' && g.atk !== 'sturm') {
+  if (g.state === 'act' && !attackDef(g)!.speed && !(attackDef(g)!.leap && g.t < g.dur * 0.8)) {
     const a = attackDef(g)!, k = clamp(g.t / g.dur, 0, 1);
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1 - k * 0.6;
     ctx.strokeStyle = a.blockable ? 'rgba(255,230,170,.85)' : 'rgba(255,120,80,.9)'; ctx.lineWidth = 6; ctx.lineCap = 'round';
     ctx.beginPath();
     if (a.both) { for (const sd of [-1, 1]) { const x0 = g.x + sd * 8; ctx.moveTo(x0, GY - 5); ctx.lineTo(x0 + sd * (a.range - 8) * k, GY - 5); } }
+    else if (a.tall) { const x0 = g.x + g.f * 26; ctx.moveTo(x0, GY - 20); ctx.lineTo(x0 + g.f * 6, GY - 20 - 110 * k); }
+    else if (g.atk === 'jab') { ctx.moveTo(g.x + g.f * 20, GY - 44); ctx.lineTo(g.x + g.f * a.range, GY - 44); }
     else if (g.atk === 'stoss') { ctx.moveTo(g.x + g.f * 24, GY - 40); ctx.lineTo(g.x + g.f * a.range * (0.5 + 0.5 * k), GY - 40); }
     else if (a.low) { const x0 = g.x + g.f * 6; ctx.moveTo(x0, GY - 6); ctx.lineTo(x0 + g.f * a.range * k, GY - 6); }
     else { const cy = GY - 40, r = 40; const a0 = g.f > 0 ? -2.2 : Math.PI + 2.2, a1 = g.f > 0 ? lerp(-2.2, 0.9, k) : Math.PI - lerp(-2.2, 0.9, k); ctx.arc(g.x, cy, r, Math.min(a0, a1), Math.max(a0, a1)); }

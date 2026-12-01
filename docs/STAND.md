@@ -18,9 +18,16 @@ Knochenkolosseum gegen Gladiatoren. Nach dem Tod sinkt die Seele in den Leichenh
 
 **Phase 3 im Detail:**
 - **25 Wellen** (Wunsch des Nutzers): Der Gegner in Welle n hat n Lebenspunkte. Hauptkämpfe bei Welle 1 (Der Alte), 5 (Rekrut),
-  10 (Veteran), 15 (Champion), 20 (Die Doppelklinge, neu) und 25 (Magier). Dazwischen Standardgegner, pro Lauf zufällig aus dem Pool
+  10 (Der Faustkämpfer), 15 (Champion), 20 (Die Doppelklinge, neu) und 25 (Magier). Dazwischen Standardgegner, pro Lauf zufällig aus dem Pool
   des Wellenbereichs (`run.json` → `pool`, Logik `game/waves.ts`): Keulenträger, Speerträger, Schildwache, Fechter, Raufbold,
-  Schnitter (Sense), Schattenläufer – jeweils mit eigenem Moveset und eigener Waffe.
+  Schnitter (Sense), Schattenläufer, Veteran – jeweils mit eigenem Moveset und eigener Waffe.
+- **Der Faustkämpfer** (Welle 10, Lehrmeister 1, Vorgaben vom Nutzer): Jab, Haken, Aufwärtshaken (trifft auch in der Luft),
+  Vorstoß, Satz (springt auf deine Stelle), Deckung, Ausweichen mit Konter, feste Angriffsmuster.
+  Phase 1 (10–6 LP): langsam, 2 Schaden. Phase 2 (5–1 LP): sehr schnell, 1 Schaden, weicht aus. Danach steht er mit einem
+  zusätzlichen Leben (3 LP, „Zweiter Wind“) wieder auf: noch schneller, wieder 2 Schaden. Alles in `gladiators.json` (`phases`, `revive`).
+  Gegner-Logik dafür allgemein: Phasen, zusätzliches Leben, Ausweichen, Muster, fester Schaden – für spätere Gegner nutzbar.
+- **Lehrmeister im Abgrund** (`scenes/mentor.ts`, `data/mentors.json`): Nach dem ersten Sieg über den Faustkämpfer gibt es im
+  Leichenhaufen den Knopf „Lehrmeister“ (Taste L). Er verkauft das Fähigkeits-Limit: 2 Fähigkeiten gleichzeitig (◆5), alle 3 (◆15).
 - **Belohnung:** Hauptgegner 1 Essenz (Magier 2), Standardgegner 1 Shard. Ganzer Lauf: 79 Shards (7,9 Essenz).
 - **Der Alte** (= der Vater, Name verrät noch nichts): langsam, 8 Lebenspunkte, Hieb und Sturmangriff, stolpert an der Wand.
   Vor dem Kampf Sprechblasen (`texts.json` → `speech`): beim ersten Treffen „He actually did it!“, danach jeden Lauf ein anderer Spruch;
@@ -42,7 +49,7 @@ Knochenkolosseum gegen Gladiatoren. Nach dem Tod sinkt die Seele in den Leichenh
 - **Fehlende Fähigkeiten:** Im Kampf sind sie ausgegraut, beim Drücken erscheint ein Hinweis, welche Teile fehlen.
 - **Handy:** Vollbild beim ersten Tippen, Hinweis „quer halten“, Touch-Knöpfe für Block, Dash und Sprung.
 
-**Tests:** 45 Unit-Tests (`node --test`), 33 Browser-Tests (Playwright), CI-Workflow auf GitHub.
+**Tests:** 50 Unit-Tests (`node --test`), 34 Browser-Tests (Playwright), CI-Workflow auf GitHub.
 
 ## Offen / als Nächstes
 - **Phase 4 – Abgrund und Fortschritt:** begehbarer Hub mit Stufen, Mulchi, Leichengräber, Leichenhaus, Fähigkeits-Limit erhöhen.

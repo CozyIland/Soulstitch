@@ -135,7 +135,8 @@ springt hoch (mit Stufe II doppelt), kann nicht blocken. Die Tests prüfen beide
 - [ ] **Mulchi:** füttern, Teile für einen Archetyp suchen lassen, sichtbares Wachstum
 - [ ] **Leichengräber:** benutzte Teile zurückholen, später ganze Körper
 - [ ] **Leichenhaus:** Teile einlagern, einmal verwendbar; später **Einbalsamierer** für mehrfach verwendbare Teile
-- [ ] Fähigkeits-Limit erhöhen, **Mentoren** für körperunabhängige Fähigkeiten
+- [x] Fähigkeits-Limit erhöhen: beim **Faustkämpfer** (Lehrmeister 1, Welle 10) gegen Essenz
+- [ ] Weitere **Mentoren** für körperunabhängige Fähigkeiten
 
 **Fertig, wenn** es nach jedem Run etwas Sinnvolles zu kaufen gibt.
 
