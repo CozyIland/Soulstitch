@@ -9,7 +9,7 @@ import { txt, ptxt, rr } from '../render/draw.ts';
 import { drawBody, legLength } from '../render/body.ts';
 import { bg, shaftEmbers } from '../render/backgrounds.ts';
 import { soulFlame, soulTrail, updFx, drawFx } from '../render/soul.ts';
-import { PARTS, PART, SLOTS, BALANCE, RUN_FIGHTS, TEXTS, fightName } from '../data/index.ts';
+import { PARTS, PART, SLOTS, BALANCE, RUN_PLAN, TEXTS, fightName } from '../data/index.ts';
 import { prof, persist, stats, moneyLabel, activeAbilities } from '../game/profile.ts';
 import { moneyTxt } from '../game/currency.ts';
 import { ABILITY_IDS } from '../game/constants.ts';
@@ -96,7 +96,7 @@ function drawPileUI(al:number){
   rr(ctx,GOB.x,GOB.y,GOB.w,GOB.h,8);ctx.fillStyle=pSel===7?'#2f7f9c':(G.time*2|0)%2?'#24627a':'#1d5266';ctx.fill();
   ctx.strokeStyle=pSel===7?'#fff':OUT;ctx.lineWidth=1.6;ctx.stroke();
   txt('In die Arena',GOB.x+GOB.w/2,GOB.y+5,'#fff','center',15,true);
-  txt(prof.test?testLabel():'Neuer Lauf · '+RUN_FIGHTS.length+' Kämpfe',GOB.x+GOB.w/2,GOB.y+25,'#d8f4ff','center',prof.test?9.5:10.5);
+  txt(prof.test?testLabel():'Neuer Lauf · '+RUN_PLAN.waves+' Wellen',GOB.x+GOB.w/2,GOB.y+25,'#d8f4ff','center',prof.test?9.5:10.5);
   if(prof.test){txt('‹',GOB.x+14,GOB.y+8,'#ffd878','center',24,true);txt('›',GOB.x+GOB.w-14,GOB.y+8,'#ffd878','center',24,true)}
   if(!touch.mode)txt('W/S · A/D · Enter · 1–3: Fähigkeit',232,284,'#6e625c','left',10);
   rr(ctx,HELP.x,HELP.y,HELP.w,HELP.h,6);ctx.fillStyle='rgba(16,10,12,.8)';ctx.fill();ctx.strokeStyle='rgba(240,224,176,.35)';ctx.lineWidth=1.2;ctx.stroke();
@@ -135,7 +135,7 @@ function updPile(){
 
 // Testmodus: Start-Kampf wählen (Gladiatoren, dann die alten Schuss-Bosse als Magie-Vorschau)
 function stepTest(d:number){const n=TEST_FIGHTS.length;prof.testFight=(prof.testFight+d+n)%n;beep(300,.03)}
-function testLabel(){const f=TEST_FIGHTS[prof.testFight];return (f.kind==='boss'?'Magie · Boss '+f.n+' · ':'Kampf '+(prof.testFight+1)+' · ')+fightName(f)}
+function testLabel(){const f=TEST_FIGHTS[prof.testFight];return (f.kind==='boss'?'Magie · Boss '+f.n+' · ':'Welle '+f.wave+' · ')+fightName(f)}
 
 // Nach dem Tod sinkt die Seele durch den Schacht zum Leichenhaufen und sucht sich dort einen Körper aus
 const SOUL={x:180,y:180},UI=2.4;
@@ -166,7 +166,7 @@ function updPossess(dt){
   if(!posHit&&posT>=.75){posHit=true;const c=chestPos();
     for(let i=0;i<30;i++){const a=rnd(TAU),v=rnd(40,160);G.fx.push({x:c.x,y:c.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:rnd(.3,.7),col:i%2?'#58b8ff':'#e0ffff',r:rnd(1.5,3)})}
     beep(523,.12);setTimeout(()=>beep(784,.18),90);setTimeout(()=>beep(1046,.3,'triangle',.05),180)}
-  if(posT>=1.7){G.fx.length=0;startRun(prof.test?fightsFrom(TEST_FIGHTS[prof.testFight]):RUN_FIGHTS)}
+  if(posT>=1.7){G.fx.length=0;startRun(prof.test?fightsFrom(TEST_FIGHTS[prof.testFight]):undefined)}
 }
 function drawPossess(){
   const t=posT,c=chestPos();

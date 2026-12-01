@@ -1,10 +1,11 @@
 // Ein Run: vom Verlassen des Abgrunds bis zum Tod oder Sieg.
 // Abgrund → Run → Kampf (Vater, Gladiatoren, Magier) → Run-Ende mit Auswertung → Abgrund
-import { RUN_FIGHTS, RUN_REWARD, BOSSES } from '../data/index.ts';
+import { BOSSES } from '../data/index.ts';
 import type { FightRef } from '../data/index.ts';
 import { go } from './scenes.ts';
 import { prof, persist } from './profile.ts';
 import { bossReward } from './stats.ts';
+import { buildRun, waveReward } from './waves.ts';
 
 export interface Run {
   fights: FightRef[]; // Reihenfolge der Kämpfe
@@ -21,25 +22,31 @@ export const R = {
   last: null as Run | null, // zuletzt beendeter Run, für die Auswertung
 };
 
-/** Alle Kämpfe, die im Testmodus als Start gewählt werden können: Run-Kämpfe, dann die alten Schuss-Bosse. */
+/** Alle Kämpfe, die im Testmodus als Start gewählt werden können: die Wellen eines Laufs, dann die alten Schuss-Bosse. */
 export const TEST_FIGHTS: FightRef[] = [
-  ...RUN_FIGHTS,
+  ...buildRun(),
   ...BOSSES.map((_, i) => ({ kind: 'boss' as const, n: i + 1 })),
 ];
 
-/** Kampfliste ab einem gewählten Start: Run-Kämpfe laufen den normalen Run ab, alte Bosse die alte Boss-Reihe. */
+/**
+ * Kampfliste ab einem gewählten Start: ab einer Welle (oder dem ersten Auftritt eines Gegners) läuft ein
+ * frisch gewürfelter Lauf weiter; alte Bosse laufen die alte Boss-Reihe ab.
+ */
 export function fightsFrom(start: FightRef): FightRef[] {
   if (start.kind === 'boss') return BOSSES.map((_, i) => ({ kind: 'boss' as const, n: i + 1 })).slice(start.n - 1);
-  const i = RUN_FIGHTS.findIndex((f) => f.kind === 'gladiator' && f.id === start.id);
-  return RUN_FIGHTS.slice(Math.max(0, i));
+  const run = buildRun();
+  const i = start.wave ? start.wave - 1 : run.findIndex((f) => f.kind === 'gladiator' && f.id === start.id);
+  if (i < 0) return [{ kind: 'gladiator', id: start.id, wave: 1 }, ...run.slice(1)]; // Standardgegner, der nicht gewürfelt wurde
+  run[i] = { kind: 'gladiator', id: start.id, wave: i + 1 };
+  return run.slice(i);
 }
 
-/** Belohnung eines Kampfes in Shards (Tabelle in run.json) */
+/** Belohnung eines Kampfes in Shards (Plan in run.json) */
 export function fightReward(f: FightRef): number {
-  return f.kind === 'gladiator' ? RUN_REWARD[f.id] ?? 0 : bossReward(f.n, true);
+  return f.kind === 'gladiator' ? waveReward(f) : bossReward(f.n, true);
 }
 
-export function startRun(fights: FightRef[] = RUN_FIGHTS): void {
+export function startRun(fights: FightRef[] = buildRun()): void {
   R.run = { fights, i: 0, shards: 0, got: fights.map(() => 0), won: 0, result: null, killer: '' };
   prof.save.runs++;
   persist();

@@ -8,7 +8,8 @@ import { overlap, playerBox } from '../../src/game/world.ts';
 import type { Player } from '../../src/game/world.ts';
 import { computeStats } from '../../src/game/stats.ts';
 import { defaultEquip } from '../../src/game/save.ts';
-import { GLADIATOR, GLADIATORS, GLAD_ATTACKS, RUN_FIGHTS, RUN_REWARD, SPEECH, BALANCE } from '../../src/data/index.ts';
+import { GLADIATOR, GLADIATORS, GLAD_ATTACKS, RUN_PLAN, SPEECH, BALANCE } from '../../src/data/index.ts';
+import { buildRun, waveHp, waveReward, isMain } from '../../src/game/waves.ts';
 import { GY, AR } from '../../src/core/constants.ts';
 
 const player = (o: Partial<Player> = {}): Player => ({
@@ -93,8 +94,8 @@ test('Gladiator: drei schnelle Treffer oder ein schwerer Treffer unterbrechen', 
 });
 
 test('Daten: Gladiatoren, Angriffe und Kampf-Reihenfolge sind gültig', () => {
-  assert.ok(RUN_FIGHTS.length > 0);
-  for (const f of RUN_FIGHTS) assert.ok(f.kind === 'gladiator' && GLADIATOR[f.id], JSON.stringify(f));
+  for (const m of RUN_PLAN.main) assert.ok(GLADIATOR[m.id], m.id);
+  for (const p of RUN_PLAN.pool) for (const id of p.ids) assert.ok(GLADIATOR[id]?.std, `${id}: Standardgegner?`);
   for (const g of GLADIATORS) {
     assert.ok(g.hp > 0 && g.speed > 0, g.id);
     assert.ok(g.pause[0] <= g.pause[1], g.id);
@@ -107,17 +108,37 @@ test('Daten: Gladiatoren, Angriffe und Kampf-Reihenfolge sind gültig', () => {
   assert.equal(BALANCE.melee.combo.length, 3);
 });
 
-test('Run: der Alte zuerst, der Magier zuletzt; Belohnung wie besprochen', () => {
-  const ids = RUN_FIGHTS.map((f) => (f.kind === 'gladiator' ? f.id : ''));
-  assert.equal(ids[0], 'vater');
-  assert.equal(ids.at(-1), 'magier');
-  // Kampf 1 gibt eine ganze Essenz, Kampf 2–4 je einen Shard, Kampf 5 zwei Essenzen
-  assert.deepEqual(ids.map((id) => RUN_REWARD[id]), [10, 1, 1, 1, 20]);
+test('Lauf: 25 Wellen, Welle n hat n Lebenspunkte, Hauptkämpfe an festen Stellen', () => {
+  const run = buildRun();
+  assert.equal(run.length, 25);
+  run.forEach((f, i) => assert.equal(f.kind === 'gladiator' && f.wave, i + 1));
+  assert.equal(waveHp(1), 1);
+  assert.equal(waveHp(25), 25);
+  const at = (w: number) => { const f = run[w - 1]; return f.kind === 'gladiator' ? f.id : ''; };
+  assert.deepEqual([1, 5, 10, 15, 20, 25].map(at), ['vater', 'rekrut', 'veteran', 'champion', 'doppelklinge', 'magier']);
+  // dazwischen nur Standardgegner, nie zweimal derselbe hintereinander
+  for (let w = 2; w <= 24; w++) {
+    if ([5, 10, 15, 20].includes(w)) continue;
+    assert.ok(GLADIATOR[at(w)].std, `Welle ${w}: ${at(w)}`);
+    assert.notEqual(at(w), at(w - 1));
+  }
+  // Belohnung: Hauptgegner eine ganze Essenz (Magier zwei), Standardgegner ein Shard
+  assert.equal(waveReward(run[0]), 10);
+  assert.equal(waveReward(run[1]), 1);
+  assert.equal(waveReward(run[24]), 20);
+  assert.ok(isMain(run[0]) && !isMain(run[1]));
   assert.equal(SPEECH.vater.first[0], 'He actually did it!');
   for (const [id, sp] of Object.entries(SPEECH)) {
     assert.ok(GLADIATOR[id], `Sprüche für unbekannten Gegner ${id}`);
     assert.ok(sp.first.length > 0 && sp.defeat.length > 0, id);
   }
+});
+
+test('Standardgegner haben unterschiedliche Movesets', () => {
+  const std = GLADIATORS.filter((g) => g.std);
+  assert.ok(std.length >= 5);
+  const sets = new Set(std.map((g) => [...new Set(g.attacks)].sort().join('+')));
+  assert.ok(sets.size >= 5, [...sets].join(' | '));
 });
 
 test('Schattenschritt: der Magier taucht hinter der Spielfigur auf und trifft zu beiden Seiten', () => {

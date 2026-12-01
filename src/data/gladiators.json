@@ -1,42 +1,362 @@
 {
   "attacks": {
-    "hieb":  { "name": "Hieb",           "tele": 0.55, "act": 0.14, "rec": 0.5,  "range": 58, "dmg": 1, "blockable": true,  "low": false },
-    "feger": { "name": "Fegeschlag",     "tele": 0.6,  "act": 0.18, "rec": 0.55, "range": 66, "dmg": 1, "blockable": false, "low": true },
-    "sturm": { "name": "Sturmangriff",   "tele": 0.65, "act": 0.9,  "rec": 0.7,  "range": 0,  "dmg": 1, "blockable": true,  "low": false, "speed": 330 },
-    "stoss": { "name": "Stabstoß",       "tele": 0.5,  "act": 0.13, "rec": 0.45, "range": 92, "dmg": 1, "blockable": true,  "low": false },
-    "blink": { "name": "Schattenschritt", "tele": 0.8, "act": 0.2,  "rec": 0.85, "range": 50, "dmg": 1, "blockable": false, "low": true, "blink": true, "both": true }
+    "hieb": {
+      "name": "Hieb",
+      "tele": 0.55,
+      "act": 0.14,
+      "rec": 0.5,
+      "range": 58,
+      "dmg": 1,
+      "blockable": true,
+      "low": false
+    },
+    "feger": {
+      "name": "Fegeschlag",
+      "tele": 0.6,
+      "act": 0.18,
+      "rec": 0.55,
+      "range": 66,
+      "dmg": 1,
+      "blockable": false,
+      "low": true
+    },
+    "sturm": {
+      "name": "Sturmangriff",
+      "tele": 0.65,
+      "act": 0.9,
+      "rec": 0.7,
+      "range": 0,
+      "dmg": 1,
+      "blockable": true,
+      "low": false,
+      "speed": 330
+    },
+    "stoss": {
+      "name": "Stoß",
+      "tele": 0.5,
+      "act": 0.13,
+      "rec": 0.45,
+      "range": 92,
+      "dmg": 1,
+      "blockable": true,
+      "low": false
+    },
+    "blink": {
+      "name": "Schattenschritt",
+      "tele": 0.8,
+      "act": 0.2,
+      "rec": 0.85,
+      "range": 50,
+      "dmg": 1,
+      "blockable": false,
+      "low": true,
+      "blink": true,
+      "both": true
+    }
   },
   "gladiators": [
     {
-      "id": "vater", "name": "Der Alte", "look": "vater", "hp": 8, "speed": 44,
-      "pause": [1.2, 1.8], "teleScale": 1.5, "guard": 0, "chain": 0, "clumsy": true,
-      "attacks": ["hieb", "hieb", "sturm"],
-      "body": "#b49a86", "metal": "#b8963a", "accent": "#8a4aa8"
+      "id": "vater",
+      "name": "Der Alte",
+      "look": "vater",
+      "hp": 8,
+      "speed": 44,
+      "pause": [
+        1.2,
+        1.8
+      ],
+      "teleScale": 1.5,
+      "guard": 0,
+      "chain": 0,
+      "clumsy": true,
+      "attacks": [
+        "hieb",
+        "hieb",
+        "sturm"
+      ],
+      "body": "#b49a86",
+      "metal": "#b8963a",
+      "accent": "#8a4aa8"
     },
     {
-      "id": "rekrut", "name": "Rekrut", "hp": 14, "speed": 62,
-      "pause": [0.9, 1.4], "teleScale": 1.25, "guard": 0, "chain": 0,
-      "attacks": ["hieb", "hieb", "sturm"],
-      "body": "#8a7e6a", "metal": "#8c8478", "accent": "#d8b25a"
+      "id": "rekrut",
+      "name": "Rekrut",
+      "hp": 14,
+      "speed": 62,
+      "pause": [
+        0.9,
+        1.4
+      ],
+      "teleScale": 1.25,
+      "guard": 0,
+      "chain": 0,
+      "attacks": [
+        "hieb",
+        "hieb",
+        "sturm"
+      ],
+      "body": "#8a7e6a",
+      "metal": "#8c8478",
+      "accent": "#d8b25a"
     },
     {
-      "id": "veteran", "name": "Veteran", "hp": 20, "speed": 76,
-      "pause": [0.65, 1.1], "teleScale": 1.0, "guard": 0.35, "chain": 0.25,
-      "attacks": ["hieb", "feger", "sturm"],
-      "body": "#7a6656", "metal": "#7c8898", "accent": "#e06040"
+      "id": "veteran",
+      "name": "Veteran",
+      "hp": 20,
+      "speed": 76,
+      "pause": [
+        0.65,
+        1.1
+      ],
+      "teleScale": 1.0,
+      "guard": 0.35,
+      "chain": 0.25,
+      "attacks": [
+        "hieb",
+        "feger",
+        "sturm"
+      ],
+      "body": "#7a6656",
+      "metal": "#7c8898",
+      "accent": "#e06040"
     },
     {
-      "id": "champion", "name": "Champion der Arena", "hp": 26, "speed": 92,
-      "pause": [0.5, 0.9], "teleScale": 0.9, "guard": 0.5, "chain": 0.5,
-      "attacks": ["hieb", "feger", "sturm", "feger"],
-      "body": "#6e5a52", "metal": "#c8a050", "accent": "#ff4060"
+      "id": "champion",
+      "name": "Champion der Arena",
+      "hp": 26,
+      "speed": 92,
+      "pause": [
+        0.5,
+        0.9
+      ],
+      "teleScale": 0.9,
+      "guard": 0.5,
+      "chain": 0.5,
+      "attacks": [
+        "hieb",
+        "feger",
+        "sturm",
+        "feger"
+      ],
+      "body": "#6e5a52",
+      "metal": "#c8a050",
+      "accent": "#ff4060"
     },
     {
-      "id": "magier", "name": "Der Magier", "look": "magier", "hp": 30, "speed": 70,
-      "pause": [0.7, 1.1], "teleScale": 1.0, "guard": 0.4, "chain": 0.3,
-      "attacks": ["stoss", "feger", "blink", "stoss"],
-      "enrage": { "at": 0.5, "pause": 0.7, "teleScale": 0.85 },
-      "body": "#5a4a62", "metal": "#2e2836", "accent": "#e0b050"
+      "id": "doppelklinge",
+      "name": "Die Doppelklinge",
+      "weapon": "doppel",
+      "shield": false,
+      "hp": 20,
+      "speed": 96,
+      "pause": [
+        0.5,
+        0.85
+      ],
+      "teleScale": 0.85,
+      "guard": 0.3,
+      "chain": 0.6,
+      "attacks": [
+        "hieb",
+        "feger",
+        "stoss",
+        "sturm",
+        "hieb"
+      ],
+      "body": "#6a5048",
+      "metal": "#d0c8c0",
+      "accent": "#40d0c0"
+    },
+    {
+      "id": "magier",
+      "name": "Der Magier",
+      "look": "magier",
+      "hp": 30,
+      "speed": 70,
+      "pause": [
+        0.7,
+        1.1
+      ],
+      "teleScale": 1.0,
+      "guard": 0.4,
+      "chain": 0.3,
+      "attacks": [
+        "stoss",
+        "feger",
+        "blink",
+        "stoss"
+      ],
+      "enrage": {
+        "at": 0.5,
+        "pause": 0.7,
+        "teleScale": 0.85
+      },
+      "body": "#5a4a62",
+      "metal": "#2e2836",
+      "accent": "#e0b050"
+    },
+    {
+      "id": "keule",
+      "name": "Keulenträger",
+      "weapon": "keule",
+      "shield": false,
+      "speed": 55,
+      "pause": [
+        1.0,
+        1.5
+      ],
+      "teleScale": 1.2,
+      "guard": 0,
+      "chain": 0.1,
+      "attacks": [
+        "hieb",
+        "hieb",
+        "sturm"
+      ],
+      "body": "#8a6e58",
+      "metal": "#6a5a4a",
+      "accent": "#c89a50",
+      "hp": 10,
+      "std": true
+    },
+    {
+      "id": "speer",
+      "name": "Speerträger",
+      "weapon": "speer",
+      "speed": 60,
+      "pause": [
+        0.9,
+        1.4
+      ],
+      "teleScale": 1.1,
+      "guard": 0.2,
+      "chain": 0.15,
+      "attacks": [
+        "stoss",
+        "stoss",
+        "feger"
+      ],
+      "body": "#7e7462",
+      "metal": "#8a8e80",
+      "accent": "#7ab0c0",
+      "hp": 10,
+      "std": true
+    },
+    {
+      "id": "schildwache",
+      "name": "Schildwache",
+      "speed": 58,
+      "pause": [
+        0.9,
+        1.3
+      ],
+      "teleScale": 1.1,
+      "guard": 0.75,
+      "chain": 0.1,
+      "attacks": [
+        "hieb",
+        "sturm"
+      ],
+      "body": "#74685c",
+      "metal": "#a09888",
+      "accent": "#e0d070",
+      "hp": 10,
+      "std": true
+    },
+    {
+      "id": "fechter",
+      "name": "Fechter",
+      "shield": false,
+      "speed": 100,
+      "pause": [
+        0.5,
+        0.9
+      ],
+      "teleScale": 1.0,
+      "guard": 0,
+      "chain": 0.5,
+      "attacks": [
+        "hieb",
+        "feger",
+        "hieb"
+      ],
+      "body": "#8c7a6c",
+      "metal": "#b0b4bc",
+      "accent": "#e070a0",
+      "hp": 10,
+      "std": true
+    },
+    {
+      "id": "raufbold",
+      "name": "Raufbold",
+      "weapon": "keule",
+      "shield": false,
+      "speed": 88,
+      "pause": [
+        0.7,
+        1.1
+      ],
+      "teleScale": 1.0,
+      "guard": 0,
+      "chain": 0.2,
+      "attacks": [
+        "sturm",
+        "sturm",
+        "hieb"
+      ],
+      "body": "#9a6a50",
+      "metal": "#5a4a40",
+      "accent": "#ff8040",
+      "hp": 10,
+      "std": true
+    },
+    {
+      "id": "schnitter",
+      "name": "Schnitter",
+      "weapon": "sense",
+      "shield": false,
+      "speed": 72,
+      "pause": [
+        0.7,
+        1.1
+      ],
+      "teleScale": 0.95,
+      "guard": 0.2,
+      "chain": 0.35,
+      "attacks": [
+        "feger",
+        "feger",
+        "hieb",
+        "stoss"
+      ],
+      "body": "#6a6458",
+      "metal": "#4a4840",
+      "accent": "#a0e060",
+      "hp": 10,
+      "std": true
+    },
+    {
+      "id": "schatten",
+      "name": "Schattenläufer",
+      "shield": false,
+      "speed": 80,
+      "pause": [
+        0.7,
+        1.1
+      ],
+      "teleScale": 0.95,
+      "guard": 0.2,
+      "chain": 0.3,
+      "attacks": [
+        "blink",
+        "hieb",
+        "feger"
+      ],
+      "body": "#4e4656",
+      "metal": "#3a3442",
+      "accent": "#b080ff",
+      "hp": 10,
+      "std": true
     }
   ]
 }

@@ -15,7 +15,8 @@ import { drawShape } from '../render/shapes.ts';
 import { drawGladiator } from '../render/gladiator.ts';
 import { bg, drawStage, shadow } from '../render/backgrounds.ts';
 import { soulFlame } from '../render/soul.ts';
-import { BOSSES, BALANCE, TEXTS, GLADIATOR, GLAD_ATTACKS, SPEECH, fmt } from '../data/index.ts';
+import { BOSSES, BALANCE, TEXTS, GLADIATOR, GLAD_ATTACKS, SPEECH, RUN_PLAN, fmt } from '../data/index.ts';
+import { waveHp, isMain } from './waves.ts';
 import type { FightRef, GladAttackId } from '../data/index.ts';
 import { GROUND_MOVES } from './constants.ts';
 import { bossMaxHp } from './stats.ts';
@@ -150,6 +151,9 @@ function missingHint(id: AbilityId): void {
 /** Laufende Nummer des Kampfes im Run (für Anzeigen) */
 const fightNo = (): number => (R.run ? R.run.i + 1 : 1);
 const fightCount = (): number => (R.run ? R.run.fights.length : 1);
+/** Welle im Lauf (bei Testmodus-Starts mitten im Lauf nicht gleich der laufenden Nummer) */
+const waveNo = (): number => (curRef && curRef.kind === 'gladiator' && curRef.wave) || fightNo();
+const waveLabel = (): string => 'WELLE ' + waveNo() + '/' + RUN_PLAN.waves;
 
 /** Touch-Knöpfe für die aktiven Fähigkeiten */
 const BUTTONS: Record<AbilityId, Omit<TouchButton, 'id'>> = {
@@ -191,7 +195,7 @@ function startFight(ref: FightRef): void {
   st = stats();
   world.p = newPlayer(st);
   clearArena(); popups.length = 0; drops.length = 0; got = 0; dripT = 1;
-  phase = 'intro'; pt = 1.7; deadT = 0; G.hitstop = 0; curRef = ref;
+  phase = 'intro'; pt = isMain(ref) || ref.kind === 'boss' ? 1.7 : 1.1; deadT = 0; G.hitstop = 0; curRef = ref;
   talk = []; talkI = 0; talkT = 0; bubble.text = '';
   if (ref.kind === 'boss') {
     magic = true; glad = null;
@@ -204,7 +208,9 @@ function startFight(ref: FightRef): void {
     world.foe = bossFoe();
   } else {
     magic = false; world.b = null;
-    glad = createGlad(GLADIATOR[ref.id]);
+    // Lebenspunkte = Welle
+    const def = GLADIATOR[ref.id];
+    glad = createGlad(ref.wave ? { ...def, hp: waveHp(ref.wave) } : def);
     world.foe = gladFoe(glad);
     // Sprüche vor dem Kampf: beim allerersten Treffen andere als danach
     const sp = SPEECH[ref.id];
@@ -512,7 +518,7 @@ function drawFight(): void {
 
   // HUD
   const gr = ctx.createLinearGradient(0, 0, 0, 50); gr.addColorStop(0, 'rgba(8,5,7,.85)'); gr.addColorStop(1, 'rgba(8,5,7,0)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, 50);
-  const label = (magic ? 'BOSS ' + world.b.n + '/' + BOSSES.length : 'KAMPF ' + fightNo() + '/' + fightCount()) + ' · ' + foe.name;
+  const label = (magic ? 'BOSS ' + world.b.n + '/' + BOSSES.length : waveLabel()) + ' · ' + foe.name;
   txt(label, W / 2, 6, '#f4ead4', 'center', 15, true, true);
   const pw = Math.min(15, 380 / foe.max), x0 = W / 2 - foe.max * pw / 2;
   for (let i = 0; i < foe.max; i++) {
@@ -556,7 +562,7 @@ function drawFight(): void {
   const band = (c: string) => { ctx.fillStyle = c; ctx.fillRect(0, 138, W, 74); };
   if (phase === 'intro') {
     band('rgba(0,0,0,.62)');
-    txt(magic ? 'BOSS ' + world.b.n : 'KAMPF ' + fightNo(), W / 2, 146, foe.accent, 'center', 14, true);
+    txt(magic ? 'BOSS ' + world.b.n : 'WELLE ' + waveNo(), W / 2, 146, foe.accent, 'center', 14, true);
     txt(foe.name, W / 2, 166, '#fff', 'center', 30, true, true);
   }
   if (phase === 'clear') {
@@ -577,7 +583,7 @@ function drawFight(): void {
       ctx.restore();ctx.globalAlpha=1;soulFlame(sx,sy,sa*.95)}
     const ta=clamp((deadT-2.4)/.9,0,1)*clamp((4.8-deadT)/.5,0,1);
     if(ta>0){ctx.globalAlpha=ta;ctx.shadowColor='#a00';ctx.shadowBlur=26;txt(TEXTS.fight.died,W/2,128+(1-ta)*6,'#c8281c','center',58,true,true);ctx.shadowBlur=0;
-      txt(fmt(TEXTS.fight.defeatedBy,{name:world.foe.name,n:fightNo()}),W/2,204,'#8a7a70','center',13,false,true);ctx.globalAlpha=1}
+      txt(fmt(TEXTS.fight.defeatedBy,{name:world.foe.name,n:magic?fightNo():waveNo()}),W/2,204,'#8a7a70','center',13,false,true);ctx.globalAlpha=1}
   }
 }
 
@@ -633,7 +639,7 @@ export const fightScene: Scene = {
 /** Für Debug und Tests */
 export const fightDebug = {
   info: () => ({
-    phase, n: fightNo(), name: world.foe ? world.foe.name : '', hp: world.foe ? world.foe.hp : 0,
+    phase, n: fightNo(), wave: waveNo(), max: world.foe ? world.foe.max : 0, name: world.foe ? world.foe.name : '', hp: world.foe ? world.foe.hp : 0,
     php: world.p ? world.p.hp : 0, px: world.p ? world.p.x : 0, py: world.p ? world.p.y : 0, eb: eb.length, pb: pb.length,
     glad: glad ? { state: glad.state, atk: glad.atk, x: glad.x, tx: glad.tx } : null,
     talk: phase === 'talk' ? talk[talkI] : null, drops: drops.length, got,

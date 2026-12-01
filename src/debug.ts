@@ -51,6 +51,12 @@ export function initDebug(): void {
   (window as unknown as { __dbg: unknown }).__dbg = {
     /** Run ab einem Kampf starten: 'rekrut' usw. für Gladiatoren, eine Zahl für alte Boss n */
     fight: (ref: string | number) => startRun(fightsFrom(typeof ref === 'number' ? { kind: 'boss', n: ref } : { kind: 'gladiator', id: ref })),
+    /** Lauf ab Welle n starten; optional mit einem bestimmten Gegner in dieser Welle */
+    wave: (n: number, id?: string) => {
+      const run = fightsFrom({ kind: 'gladiator', id: 'vater', wave: 1 });
+      if (id) run[n - 1] = { kind: 'gladiator', id, wave: n };
+      startRun(run.slice(n - 1));
+    },
     /** Fähigkeiten erzwingen; null = wieder vom Körper bestimmen */
     abilities: (ids: AbilityId[] | null) => { prof.abilityOverride = ids ? [...ids] : null; },
     equip: (eq: Record<string, string>) => { Object.assign(prof.save.eq, eq); },

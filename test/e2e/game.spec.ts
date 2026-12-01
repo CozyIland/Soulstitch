@@ -6,7 +6,7 @@ import type { Page } from '@playwright/test';
 interface DbgState {
   scene: string; phase: string; n: number; name: string; hp: number; php: number; pb: number; py: number;
   glad: { state: string; atk: string | null; x: number; tx: number } | null;
-  talk: string | null; drops: number; got: number;
+  talk: string | null; drops: number; got: number; wave: number; max: number;
   run: { i: number; shards: number } | null; last: { result: string; shards: number; won: number } | null;
 }
 type DbgApi = Record<string, (...a: unknown[]) => unknown> & { s: DbgState };
@@ -75,24 +75,27 @@ test.describe('Ablauf', () => {
     expect(s.eq.armR).toBe('a3');
   });
 
-  test('Run: Sieg führt zum nächsten Gladiator, Tod zurück in den Abgrund', async ({ page }) => {
+  test('Run: Sieg führt zur nächsten Welle, Tod zurück in den Abgrund', async ({ page }) => {
     await call(page, 'fight', 'rekrut');
     await waitPhase(page, 'play');
+    expect((await dbg(page)).wave).toBe(5);
+    expect((await dbg(page)).max).toBe(5);       // Welle 5 = 5 Lebenspunkte
     await call(page, 'kill');
-    await expect.poll(async () => (await dbg(page)).name, { timeout: 10_000 }).toBe('Veteran');
+    await expect.poll(async () => (await dbg(page)).wave, { timeout: 10_000 }).toBe(6);
+    expect((await dbg(page)).max).toBe(6);
     expect((await dbg(page)).run?.i).toBe(1);
     await waitPhase(page, 'play');
     await call(page, 'die');
     await waitScene(page, 'summary');            // Auswertung nach YOU DIED
     expect((await dbg(page)).last?.result).toBe('death');
-    expect((await dbg(page)).last?.shards).toBe(1);
+    expect((await dbg(page)).last?.shards).toBe(10);
     await page.waitForTimeout(700); // Auswertung nimmt Eingaben erst nach 0,6 s an
     await tap(page, 320, 200);
     await waitScene(page, 'descent');
     await waitScene(page, 'abyss');
     const s = await save(page);
     expect(s.best).toBe(1);
-    expect(s.shards).toBe(1); // Rekrut: ein Shard
+    expect(s.shards).toBe(10); // Rekrut ist ein Hauptgegner: eine ganze Essenz
   });
 
   test('Sieg über den Magier beendet den Run mit Auswertung', async ({ page }) => {
@@ -118,7 +121,8 @@ test.describe('Ablauf', () => {
     await expect.poll(async () => (await dbg(page)).talk).not.toBe('He actually did it!');
     await page.screenshot({ path: 'test-results/vater-spruch.png' });
     await call(page, 'kill');
-    await expect.poll(async () => (await dbg(page)).name, { timeout: 10_000 }).toBe('Rekrut');
+    await expect.poll(async () => (await dbg(page)).wave, { timeout: 10_000 }).toBe(2);
+    expect((await dbg(page)).max).toBe(2);
     expect((await dbg(page)).run?.shards).toBe(10);
     const s = await save(page);
     expect(s.shards).toBe(10);
@@ -128,6 +132,22 @@ test.describe('Ablauf', () => {
     await call(page, 'fight', 'vater');
     await expect.poll(async () => (await dbg(page)).phase).toBe('talk');
     expect((await dbg(page)).talk).not.toBe('He actually did it!');
+  });
+
+  test('Standardgegner und Doppelklinge laufen ohne Fehler', async ({ page }) => {
+    test.setTimeout(90_000);
+    await call(page, 'god', true);
+    const ids = ['keule', 'speer', 'schildwache', 'fechter', 'raufbold', 'schnitter', 'schatten', 'doppelklinge'];
+    for (const [k, id] of ids.entries()) {
+      await call(page, 'wave', 3 + k, id);
+      await waitPhase(page, 'play');
+      await page.evaluate(() => { const d = (window as unknown as { __dbg: DbgApi }).__dbg; d.place(260, 1); d.gladAt(330); });
+      await page.waitForTimeout(2200);
+      await page.screenshot({ path: `test-results/std-${id}.png` });
+      const s = await dbg(page);
+      expect(s.wave).toBe(3 + k);
+      expect(s.max).toBe(3 + k);
+    }
   });
 
   test('der Magier: alle Angriffe laufen ohne Fehler', async ({ page }) => {
@@ -166,10 +186,10 @@ test.describe('Ablauf', () => {
     await call(page, 'fight', 'rekrut');
     await waitPhase(page, 'play');
     await call(page, 'kill');
-    await expect.poll(async () => (await save(page))?.shards).toBe(34);
+    await expect.poll(async () => (await save(page))?.shards).toBe(43);
     const s = await save(page);
     expect(s.best).toBe(4);
-    expect(s.shards).toBe(33 + 1); // alte Knochen → Shards, Rekrut gibt einen
+    expect(s.shards).toBe(33 + 10); // alte Knochen → Shards, Rekrut gibt eine Essenz
     expect(s.eq.kopf).toBe('k2');
   });
 });
@@ -335,7 +355,7 @@ test.describe('Nahkampf und Fähigkeiten', () => {
       }, ms);
     });
     await page.waitForTimeout(1300);
-    expect((await dbg(page)).hp).toBe(14 - 4); // 1 + 1 + 2 Schaden
+    expect((await dbg(page)).hp).toBe(5 - 4); // Rekrut in Welle 5 = 5 Lebenspunkte; 1 + 1 + 2 Schaden
   });
 
   test('ohne Fähigkeit trifft der Hieb', async ({ page }) => {

@@ -74,6 +74,9 @@ export type GladLook = 'gladiator' | 'vater' | 'magier';
 export interface GladiatorDef {
   id: string; name: string; hp: number; speed: number;
   look?: GladLook;
+  weapon?: 'schwert' | 'speer' | 'keule' | 'sense' | 'doppel'; // Waffe des Gladiators (Standard: Schwert)
+  shield?: boolean;        // false = ohne Schild (Standard: mit)
+  std?: boolean;           // Standardgegner für die Wellen zwischen den Hauptkämpfen
   pause: [number, number]; // Wartezeit zwischen Angriffen (min, max)
   teleScale: number;       // < 1 = kürzere Ankündigung
   guard: number;           // Wahrscheinlichkeit, nach Treffern den Schild zu heben
@@ -89,11 +92,19 @@ export const GLADIATORS = gladJson.gladiators as unknown as GladiatorDef[];
 export const GLADIATOR: Record<string, GladiatorDef> = Object.fromEntries(GLADIATORS.map((g) => [g.id, g]));
 
 // ---------- Kampf-Reihenfolge eines Runs ----------
-/** Ein Kampf: ein Gladiator (Nahkampf) oder einer der alten Schuss-Bosse (Magie-Vorschau, nur im Testmodus). */
-export type FightRef = { kind: 'gladiator'; id: string } | { kind: 'boss'; n: number };
-export const RUN_FIGHTS: FightRef[] = runJson.fights.map((f) => ({ kind: 'gladiator', id: f.id }));
-/** Belohnung in Shards pro Kampf im Run (10 Shards = 1 Essenz) */
-export const RUN_REWARD: Record<string, number> = Object.fromEntries(runJson.fights.map((f) => [f.id, f.shards]));
+/**
+ * Ein Kampf: ein Gladiator (Nahkampf) oder einer der alten Schuss-Bosse (Magie-Vorschau, nur im Testmodus).
+ * wave = Welle im Lauf; der Gegner hat dann so viele Lebenspunkte, wie die Welle zählt.
+ */
+export type FightRef = { kind: 'gladiator'; id: string; wave?: number } | { kind: 'boss'; n: number };
+/** Aufbau eines Laufs: Anzahl Wellen, feste Hauptkämpfe, Standardgegner je Wellenbereich (siehe game/waves.ts) */
+export interface RunPlan {
+  waves: number;
+  standardShards: number;
+  main: { wave: number; id: string; shards: number }[];
+  pool: { from: number; to: number; ids: string[] }[];
+}
+export const RUN_PLAN = runJson as unknown as RunPlan;
 export const SHARDS_PER_ESSENCE = runJson.shardsPerEssence;
 
 // ---------- Sprüche (Vater, Magier …) ----------

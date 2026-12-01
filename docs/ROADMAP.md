@@ -121,9 +121,9 @@ Block-Körper: mehr Herzen, langsamer, blockt und pariert, kann nicht springen. 
 springt hoch (mit Stufe II doppelt), kann nicht blocken. Die Tests prüfen beides im Kampf.
 
 ### Phase 3 – Run und Währung
-- [x] Run-Ablauf: **Vater** → Rekrut → Veteran → Champion → **Magier** (`src/data/run.json`)
+- [x] Run-Ablauf: **25 Wellen**, Welle n = n Lebenspunkte; Hauptkämpfe bei 1 (**Vater**), 5, 10, 15, 20, 25 (**Magier**), dazwischen Standardgegner mit eigenen Movesets (`src/data/run.json`)
 - [x] Der Vater („Der Alte“) als Comic-Relief-Kampf, beim ersten Treffen mit *„He actually did it!“*, danach jeden Lauf ein anderer Spruch
-- [x] Belohnungstabelle pro Kampf in `run.json`: Kampf 1 = 1 Essenz, Kampf 2–4 = je 1 Shard, Kampf 5 = 2 Essenzen (10 Shards = 1 Essenz)
+- [x] Belohnung in `run.json`: Hauptgegner 1 Essenz (Magier 2), Standardgegner 1 Shard (10 Shards = 1 Essenz)
 - [x] **Essenz-Tropfen**, die nur die Seele sieht: quellen aus besiegten Gegnern, sickern aus den Nähten, die Seele zieht sie an
 - [x] **Der Magier** als erster Endgegner, nur Nahkampf: Stabstoß, Fegeschlag, Schattenschritt; ab halben Lebenspunkten wütend
 - [x] Run-Ende mit Auswertung (Kämpfe, Essenz pro Kampf), Todessequenz, zurück in den Abgrund
@@ -211,7 +211,7 @@ Diese Arbeit kann laufen, während programmiert wird. Sie liefert die Daten für
 ## 8. Offene Fragen
 
 1. **Technik:** Im Browser bleiben (empfohlen) oder Godot?
-2. Wie viele Kämpfe hat ein Run? Ist Kampf 5 der letzte vor dem Endgegner? *Vorläufig: 5 Kämpfe, Kampf 5 ist der Magier.*
+2. Wie viele Kämpfe hat ein Run? Ist Kampf 5 der letzte vor dem Endgegner? *Entschieden: 25 Wellen, Hauptkämpfe bei 1, 5, 10, 15, 20, 25.*
 3. **Belohnungen:** Nachricht 2 sagt „normale Gegner geben einen Shard, Hauptgegner eine ganze Essenz“. Nachricht 5 nennt eine Reihe pro Kampf. Gibt Kampf 5 zwei Shards oder zwei ganze Essenzen? *Vorläufig: zwei Essenzen (Endgegner = Hauptgegner); in `run.json` änderbar.*
 12. **Der Name des Vaters im Spiel:** Weil erst am Ende herauskommen soll, wer er ist, heißt er vorerst „Der Alte“. Passt das?
 4. Was bekommt man von den Gefangenen?

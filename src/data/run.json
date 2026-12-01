@@ -1,10 +1,92 @@
 {
+  "_info": "Ein Lauf hat 'waves' Wellen. Der Gegner in Welle n hat n Lebenspunkte. Hauptkämpfe stehen fest, die Wellen dazwischen werden pro Lauf zufällig aus 'pool' gezogen (nach Wellenbereich).",
+  "waves": 25,
   "shardsPerEssence": 10,
-  "fights": [
-    { "id": "vater",    "shards": 10 },
-    { "id": "rekrut",   "shards": 1 },
-    { "id": "veteran",  "shards": 1 },
-    { "id": "champion", "shards": 1 },
-    { "id": "magier",   "shards": 20 }
+  "standardShards": 1,
+  "main": [
+    {
+      "wave": 1,
+      "id": "vater",
+      "shards": 10
+    },
+    {
+      "wave": 5,
+      "id": "rekrut",
+      "shards": 10
+    },
+    {
+      "wave": 10,
+      "id": "veteran",
+      "shards": 10
+    },
+    {
+      "wave": 15,
+      "id": "champion",
+      "shards": 10
+    },
+    {
+      "wave": 20,
+      "id": "doppelklinge",
+      "shards": 10
+    },
+    {
+      "wave": 25,
+      "id": "magier",
+      "shards": 20
+    }
+  ],
+  "pool": [
+    {
+      "from": 2,
+      "to": 4,
+      "ids": [
+        "keule",
+        "speer",
+        "schildwache"
+      ]
+    },
+    {
+      "from": 6,
+      "to": 9,
+      "ids": [
+        "keule",
+        "speer",
+        "schildwache",
+        "fechter",
+        "raufbold"
+      ]
+    },
+    {
+      "from": 11,
+      "to": 14,
+      "ids": [
+        "speer",
+        "schildwache",
+        "fechter",
+        "raufbold",
+        "schnitter"
+      ]
+    },
+    {
+      "from": 16,
+      "to": 19,
+      "ids": [
+        "fechter",
+        "raufbold",
+        "schnitter",
+        "schatten",
+        "schildwache"
+      ]
+    },
+    {
+      "from": 21,
+      "to": 24,
+      "ids": [
+        "fechter",
+        "raufbold",
+        "schnitter",
+        "schatten"
+      ]
+    }
   ]
 }

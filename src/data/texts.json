@@ -35,7 +35,7 @@
     "cleared": "Seele befreit",
     "clearedLast": "Der Magier fällt",
     "died": "YOU DIED",
-    "defeatedBy": "Besiegt von {name} · Kampf {n}",
+    "defeatedBy": "Besiegt von {name} · Welle {n}",
     "missing": {
       "block": "Kein Block: Schildarme anlegen",
       "jump": "Kein Sprung: Froschbeine anlegen",
@@ -167,7 +167,9 @@
     "total": "In diesem Lauf: {money}",
     "bank": "Vorrat: {money}",
     "nextDeath": "Tippen / Enter: hinab zum Leichenhaufen",
-    "nextVictory": "Tippen / Enter: zurück in den Abgrund"
+    "nextVictory": "Tippen / Enter: zurück in den Abgrund",
+    "standard": "Standardgegner: {n} von {of} besiegt",
+    "reached": "Gefallen in Welle {n}"
   },
   "speech": {
     "vater": {
@@ -234,6 +236,22 @@
         "Interessant … Du siehst sie, nicht wahr? Die Essenz."
       ],
       "trip": []
+    },
+    "doppelklinge": {
+      "first": [
+        "Zwei Klingen. Eine Seele.",
+        "Mal sehen, welche zuerst bricht."
+      ],
+      "intro": [
+        [
+          "Wieder da? Meine Klingen haben dich vermisst."
+        ]
+      ],
+      "hurt": [],
+      "trip": [],
+      "defeat": [
+        "Unmöglich …"
+      ]
     }
   }
 }

@@ -14,9 +14,14 @@ Knochenkolosseum gegen Gladiatoren. Nach dem Tod sinkt die Seele in den Leichenh
 | Phase 0 – Fundament | TypeScript + Vite, Module, Inhalte als JSON, Szenen-Zustandsmaschine, versionierter Speicherstand, Debug-Panel, Unit- und Browser-Tests, CI auf GitHub |
 | Phase 1 – Nahkampf | 3er-Combo, Luftangriff, Blocken/Springen/Ausweichen als Module, Parade, Hitstop/Rückstoß/Funken; Gladiator mit Hieb (blockbar), Fegeschlag (nicht blockbar), Sturmangriff; Rekrut → Veteran → Champion |
 | Phase 2 – Körper und Archetypen | Teile mit Archetyp-Punkten, Größe (→ Herzen), Gewicht (→ Tempo/Sprung); Fähigkeit ab 2 Punkten, Stufe II ab 4; Fähigkeits-Limit 1; Chips im Leichenhaufen zur Wahl |
-| Phase 3 – Run und Währung | Run: der Alte (Vater) → Rekrut → Veteran → Champion → Magier; Shards/Essenz statt Knochen; Essenz-Tropfen zum Einsammeln; Sprechblasen; Auswertung am Run-Ende |
+| Phase 3 – Run und Währung | Run aus 25 Wellen, Hauptkämpfe Alter → Rekrut → Veteran → Champion → Doppelklinge → Magier, dazwischen Standardgegner; Shards/Essenz statt Knochen; Essenz-Tropfen zum Einsammeln; Sprechblasen; Auswertung am Run-Ende |
 
 **Phase 3 im Detail:**
+- **25 Wellen** (Wunsch des Nutzers): Der Gegner in Welle n hat n Lebenspunkte. Hauptkämpfe bei Welle 1 (Der Alte), 5 (Rekrut),
+  10 (Veteran), 15 (Champion), 20 (Die Doppelklinge, neu) und 25 (Magier). Dazwischen Standardgegner, pro Lauf zufällig aus dem Pool
+  des Wellenbereichs (`run.json` → `pool`, Logik `game/waves.ts`): Keulenträger, Speerträger, Schildwache, Fechter, Raufbold,
+  Schnitter (Sense), Schattenläufer – jeweils mit eigenem Moveset und eigener Waffe.
+- **Belohnung:** Hauptgegner 1 Essenz (Magier 2), Standardgegner 1 Shard. Ganzer Lauf: 79 Shards (7,9 Essenz).
 - **Der Alte** (= der Vater, Name verrät noch nichts): langsam, 8 Lebenspunkte, Hieb und Sturmangriff, stolpert an der Wand.
   Vor dem Kampf Sprechblasen (`texts.json` → `speech`): beim ersten Treffen „He actually did it!“, danach jeden Lauf ein anderer Spruch;
   dazu Sprüche bei Treffern, beim Stolpern und bei der Niederlage. Weitertippen mit Tippen/Enter/Schlag.
@@ -37,14 +42,14 @@ Knochenkolosseum gegen Gladiatoren. Nach dem Tod sinkt die Seele in den Leichenh
 - **Fehlende Fähigkeiten:** Im Kampf sind sie ausgegraut, beim Drücken erscheint ein Hinweis, welche Teile fehlen.
 - **Handy:** Vollbild beim ersten Tippen, Hinweis „quer halten“, Touch-Knöpfe für Block, Dash und Sprung.
 
-**Tests:** 44 Unit-Tests (`node --test`), 32 Browser-Tests (Playwright), CI-Workflow auf GitHub.
+**Tests:** 45 Unit-Tests (`node --test`), 33 Browser-Tests (Playwright), CI-Workflow auf GitHub.
 
 ## Offen / als Nächstes
 - **Phase 4 – Abgrund und Fortschritt:** begehbarer Hub mit Stufen, Mulchi, Leichengräber, Leichenhaus, Fähigkeits-Limit erhöhen.
   Bisher kann man Essenz nur für Teile im Leichenhaufen ausgeben.
-- **Vom Nutzer zu bestätigen:** Name „Der Alte“ für den Vater; Kampf 5 gibt 2 Essenzen (nicht 2 Shards); 5 Kämpfe pro Lauf;
+- **Vom Nutzer zu bestätigen:** Name „Der Alte“ für den Vater; Magier gibt 2 Essenzen, die anderen Hauptgegner (auch Rekrut, Veteran, Champion) je 1 Essenz;
   „He actually did it!“ bleibt Englisch wie „YOU DIED“. Alles in `run.json`/`texts.json` schnell änderbar.
-- **Wirtschaft:** Ein ganzer Lauf bringt 33 Shards (3,3 Essenz), Teile kosten 15–60 Shards. Gefühlt prüfen.
+- **Wirtschaft:** Ein ganzer Lauf bringt 79 Shards (7,9 Essenz), Teile kosten 15–60 Shards. Gefühlt prüfen.
 - **GitHub Pages:** Der Nutzer muss Pages einschalten (Settings → Pages → Source: GitHub Actions), und `main-ib86dw` muss nach `main`
   (Pull Request, nur auf Wunsch des Nutzers).
 - **Offene Fragen** in `docs/ROADMAP.md`, Abschnitt 8 (u. a. Run-Länge, Belohnungen, Endkampf gegen den körperlosen Gott,

@@ -13,6 +13,7 @@ import { TEXTS, fightName, fmt } from '../data/index.ts';
 import { R } from '../game/run.ts';
 import { prof } from '../game/profile.ts';
 import { moneyTxt } from '../game/currency.ts';
+import { isMain } from '../game/waves.ts';
 import { go } from '../game/scenes.ts';
 import type { Scene } from '../game/scenes.ts';
 
@@ -37,26 +38,36 @@ function draw(): void {
     soulTrail(sx, sy, .8); soulFlame(sx, sy, .9);
   }
   ctx.globalAlpha = a;
-  txt(win ? TEXTS.victory.headline : S.death, W / 2, 18, win ? '#ffd040' : '#c8b8a8', 'center', 30, true, true);
+  txt(win ? TEXTS.victory.headline : fmt(S.reached, { n: run && run.fights[run.i]?.kind === 'gladiator' ? (run.fights[run.i] as { wave?: number }).wave ?? run.i + 1 : (run?.i ?? 0) + 1 }), W / 2, 18, win ? '#ffd040' : '#c8b8a8', 'center', 30, true, true);
   if (win) txt(TEXTS.victory.lines.join('  '), W / 2, 56, '#f0e8d0', 'center', 12, false, true);
   if (!run) { ctx.globalAlpha = 1; return; }
 
-  // Kämpfe: bei langen Listen (alte Bosse im Testmodus) nur die letzten bis zum erreichten Kampf
-  const last = win ? run.fights.length - 1 : run.i, from = Math.max(0, last - MAX_ROWS + 1);
-  const rows = run.fights.slice(from, from + MAX_ROWS);
-  const x0 = 180, w = 300, y0 = 82, rh = 26;
-  rr(ctx, x0 - 12, y0 - 8, w + 24, rows.length * rh + 14, 8); ctx.fillStyle = 'rgba(20,14,16,.85)'; ctx.fill();
+  // Hauptkämpfe einzeln, Standardgegner zusammengefasst; dazu die Welle, in der der Körper zerstört wurde.
+  // Bei langen Listen (alte Bosse im Testmodus) nur die letzten bis zum erreichten Kampf.
+  const reached = win ? run.fights.length - 1 : run.i;
+  let idx = run.fights.map((_, i) => i).filter((i) => isMain(run.fights[i]) || (i === run.i && !win));
+  if (run.fights[0].kind === 'boss') idx = run.fights.map((_, i) => i).filter((i) => i <= reached).slice(-MAX_ROWS);
+  const std = run.fights.map((f, i) => i).filter((i) => !idx.includes(i) && run.fights[i].kind === 'gladiator');
+  const stdWon = std.filter((i) => i < run.won).length, stdGot = std.reduce((n, i) => n + run.got[i], 0);
+  const x0 = 170, w = 320, y0 = 74, rh = 22, n = idx.length + (std.length ? 1 : 0);
+  rr(ctx, x0 - 12, y0 - 7, w + 24, n * rh + 10, 8); ctx.fillStyle = 'rgba(20,14,16,.85)'; ctx.fill();
   ctx.strokeStyle = 'rgba(240,224,176,.25)'; ctx.lineWidth = 1.2; ctx.stroke();
-  rows.forEach((f, k) => {
-    const i = from + k, y = y0 + k * rh;
+  idx.forEach((i, k) => {
+    const f = run.fights[i], y = y0 + k * rh;
     const state = i < run.won ? 'won' : i === run.i && !win ? 'lost' : 'open';
     const col = state === 'won' ? '#f0e8d0' : state === 'lost' ? '#ff7060' : '#6e625c';
-    txt(String(i + 1), x0, y, '#9a8a80', 'left', 12, true);
-    txt(fightName(f), x0 + 22, y, col, 'left', 14, state !== 'open');
-    txt(state === 'won' ? '✓ ' + S.won : state === 'lost' ? '✕ ' + S.lost : S.open, x0 + 196, y + 1, col, 'left', 11, true);
-    if (run.got[i]) txt('+' + moneyTxt(run.got[i]), x0 + w, y, '#8fe6ff', 'right', 13, true);
+    txt(String(f.kind === 'gladiator' && f.wave ? f.wave : i + 1), x0, y, '#9a8a80', 'left', 11, true);
+    txt(fightName(f), x0 + 26, y, col, 'left', 13, state !== 'open');
+    txt(state === 'won' ? '✓ ' + S.won : state === 'lost' ? '✕ ' + S.lost : S.open, x0 + 200, y + 1, col, 'left', 11, true);
+    if (run.got[i]) txt('+' + moneyTxt(run.got[i]), x0 + w, y, '#8fe6ff', 'right', 12, true);
   });
-  const ty = y0 + rows.length * rh + 18;
+  if (std.length) {
+    const y = y0 + idx.length * rh;
+    txt(fmt(S.standard, { n: stdWon, of: std.length }), x0 + 26, y, '#c8bca8', 'left', 12, true);
+    if (stdGot) txt('+' + moneyTxt(stdGot), x0 + w, y, '#8fe6ff', 'right', 12, true);
+  }
+  const rows = { length: n };
+  const ty = y0 + rows.length * rh + 14;
   txt(fmt(S.total, { money: moneyTxt(run.shards) }), W / 2, ty, '#8fe6ff', 'center', 16, true);
   txt(fmt(S.bank, { money: prof.test ? '◆∞' : moneyTxt(prof.save.shards) }), W / 2, ty + 24, '#9a8a80', 'center', 12, true);
   ctx.globalAlpha = 1;

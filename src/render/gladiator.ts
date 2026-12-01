@@ -134,6 +134,11 @@ function drawWarrior(g: Glad, P: Pose): void {
   const d = g.def, { L, fl, C, D, seg, stitch, begin } = kit(g);
   const legLen = 13, hip = -legLen + P.crouch * 4, th = 15, sh = hip - th + 3, hy = hip - th - 5.5;
   begin();
+  /** Schwertklinge mit Parierstange an der Hand (x,y), Richtung (c,s) */
+  const blade = (x: number, y: number, c: number, s: number, len: number, col: string, guard: string) => {
+    seg(x - s * 2.5, y + c * 2.5, x + s * 2.5, y - c * 2.5, 1.6, guard);
+    poly(ctx, [x - s * 1.3, y + c * 1.3, x + c * len, y + s * len, x + s * 1.3, y - c * 1.3], col, OUT, L);
+  };
   const shield = (x: number, y: number, r: number) => {
     circ(ctx, x, y, r, C(d.metal));
     if (!fl) { const gr = ctx.createLinearGradient(x - r, y - r, x + r, y + r); gr.addColorStop(0, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(0,0,0,.4)'); circ(ctx, x, y, r, gr); }
@@ -146,7 +151,14 @@ function drawWarrior(g: Glad, P: Pose): void {
   const sw = P.legs * 5;
   const footB = P.run ? -4 - sw : -3 + sw, footF = P.run ? 4 + sw : 3 - sw;
   seg(-2.5, hip, footB - P.crouch * 3, -1, 4.2, D(d.body));
-  if (P.shield === 'side') { seg(-4, sh, -6, sh + 9, 3.6, D(d.body)); shield(-6.5, sh + 9, 7); }
+  const hasShield = d.shield !== false, weapon = d.weapon ?? 'schwert';
+  if (!hasShield) {
+    // ohne Schild: hinterer Arm hängt – oder führt bei der Doppelklinge eine zweite Klinge
+    const ba = weapon === 'doppel' ? P.sword + 0.9 : 1.75, bc = Math.cos(ba), bs = Math.sin(ba);
+    const bx = -3.5 + bc * 9, by = sh + bs * 9;
+    seg(-3.5, sh, bx, by, 3.4, D(d.body));
+    if (weapon === 'doppel') blade(bx, by, bc, bs, 16, D('#dcd8cc'), D(d.accent));
+  } else if (P.shield === 'side') { seg(-4, sh, -6, sh + 9, 3.6, D(d.body)); shield(-6.5, sh + 9, 7); }
   else seg(-4, sh, 4, sh + 6, 3.6, D(d.body));
   seg(2.5, hip, footF + P.crouch * 2, -1, 4.2, C(d.body));
   // Füße/Sandalen
@@ -179,16 +191,34 @@ function drawWarrior(g: Glad, P: Pose): void {
   }
 
   // Schild vorn bzw. erhoben
-  if (P.shield === 'front') shield(7, hip - 8, 8);
-  if (P.shield === 'up') shield(8.5, sh + 2, 9.5);
+  if (hasShield && P.shield === 'front') shield(7, hip - 8, 8);
+  if (hasShield && P.shield === 'up') shield(8.5, sh + 2, 9.5);
 
-  // Schwertarm und Schwert
-  const ax = 2.5, ay = sh, c = Math.cos(P.sword), s = Math.sin(P.sword);
-  const hx = ax + c * 10, hy2 = ay + s * 10;
+  // Waffenarm und Waffe; ohne Schild wird mit der Waffe gedeckt (senkrecht vor dem Körper)
+  const ang = !hasShield && g.state === 'guard' ? -1.35 : P.sword;
+  const ax = 2.5, ay = sh, c = Math.cos(ang), s = Math.sin(ang);
+  const hx = ax + c * 10 + P.thrust, hy2 = ay + s * 10;
   seg(ax, ay, hx, hy2, 3.8, C(d.body));
   stitch(ax + c * 3.5, ay + s * 3.5, 0.8);
-  seg(hx - s * 2.5, hy2 + c * 2.5, hx + s * 2.5, hy2 - c * 2.5, 1.6, C(d.accent)); // Parierstange
-  poly(ctx, [hx - s * 1.3, hy2 + c * 1.3, hx + c * 20, hy2 + s * 20, hx + s * 1.3, hy2 - c * 1.3], C('#dcd8cc'), OUT, L);
+  if (weapon === 'speer') {
+    // langer Schaft, Spitze in der Akzentfarbe
+    seg(hx - c * 10, hy2 - s * 10, hx + c * 26, hy2 + s * 26, 1.5, C('#8a6a40'));
+    poly(ctx, [hx + c * 25 - s * 2, hy2 + s * 25 + c * 2, hx + c * 33, hy2 + s * 33, hx + c * 25 + s * 2, hy2 + s * 25 - c * 2], C('#dcd8cc'), OUT, L);
+    seg(hx + c * 24 - s * 1.8, hy2 + s * 24 + c * 1.8, hx + c * 24 + s * 1.8, hy2 + s * 24 - c * 1.8, 1, C(d.accent));
+  } else if (weapon === 'keule') {
+    // dicke Keule mit Eisennägeln
+    seg(hx, hy2, hx + c * 12, hy2 + s * 12, 2.6, C('#7a5a3a'));
+    circ(ctx, hx + c * 15, hy2 + s * 15, 4.6, C('#8a6a48')); ctx.strokeStyle = OUT; ctx.lineWidth = L; ctx.beginPath(); ctx.arc(hx + c * 15, hy2 + s * 15, 4.6, 0, TAU); ctx.stroke();
+    if (!fl) for (let k = 0; k < 5; k++) { const a = k * TAU / 5; circ(ctx, hx + c * 15 + Math.cos(a) * 4.4, hy2 + s * 15 + Math.sin(a) * 4.4, 0.9, d.metal); }
+  } else if (weapon === 'sense') {
+    // Schaft mit gebogener Klinge quer am Ende
+    seg(hx - c * 6, hy2 - s * 6, hx + c * 20, hy2 + s * 20, 1.5, C('#6a5a3a'));
+    const ex = hx + c * 20, ey = hy2 + s * 20;
+    ctx.beginPath(); ctx.moveTo(ex, ey);
+    ctx.quadraticCurveTo(ex - s * 10 + c * 4, ey + c * 10 + s * 4, ex - s * 14 - c * 4, ey + c * 14 - s * 4);
+    ctx.quadraticCurveTo(ex - s * 7, ey + c * 7, ex + c * 1.5, ey + s * 1.5); ctx.closePath();
+    ctx.fillStyle = C('#d0ccc0'); ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = L; ctx.stroke();
+  } else blade(hx, hy2, c, s, 20, C('#dcd8cc'), C(d.accent));
   ctx.restore();
 }
 
