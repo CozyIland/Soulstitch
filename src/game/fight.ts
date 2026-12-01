@@ -1,4 +1,4 @@
-// Ein Kampf: Intro-Banner → Kampf → Sieg-Banner oder Todessequenz.
+// Ein Kampf: Intro-Banner → (Sprüche) → Kampf → Sieg mit Essenz-Tropfen oder Todessequenz.
 // Gegner ist ein Gladiator (Nahkampf) oder – nur im Testmodus – einer der alten Schuss-Bosse
 // als Vorschau auf die Magie in Akt II.
 import { ctx } from '../core/canvas.ts';
@@ -15,15 +15,16 @@ import { drawShape } from '../render/shapes.ts';
 import { drawGladiator } from '../render/gladiator.ts';
 import { bg, drawStage, shadow } from '../render/backgrounds.ts';
 import { soulFlame } from '../render/soul.ts';
-import { BOSSES, BALANCE, TEXTS, GLADIATOR, GLAD_ATTACKS, fmt } from '../data/index.ts';
+import { BOSSES, BALANCE, TEXTS, GLADIATOR, GLAD_ATTACKS, SPEECH, fmt } from '../data/index.ts';
 import type { FightRef, GladAttackId } from '../data/index.ts';
 import { GROUND_MOVES } from './constants.ts';
-import { bossReward, bossMaxHp } from './stats.ts';
+import { bossMaxHp } from './stats.ts';
 import type { Stats } from './stats.ts';
-import { R, fightWon, nextFight, endRun, abortRun } from './run.ts';
+import { R, fightWon, nextFight, endRun, abortRun, fightReward, collect } from './run.ts';
+import { dropValues, moneyTxt, ESSENCE_ICON, SHARD_ICON } from './currency.ts';
 import { go } from './scenes.ts';
 import type { Scene } from './scenes.ts';
-import { prof, persist, stats, bonesTxt, activeAbilities } from './profile.ts';
+import { prof, persist, stats, moneyLabel, activeAbilities, firstTime } from './profile.ts';
 import { world, eb, pb, hz, shot, burst, hitP, aim, clearArena, overlap, playerBox } from './world.ts';
 import type { Foe } from './world.ts';
 import { A } from './attacks.ts';
@@ -33,8 +34,9 @@ import { newPlayer, readIntent, updatePlayer, drawPlayer } from './player.ts';
 import { createGlad, updateGlad, gladAttackBox, gladHurtbox, hurtGlad, gladDeflected, forceAttack, attackDef } from './gladiator.ts';
 import type { Glad, GladEvent } from './gladiator.ts';
 
-type Phase = 'intro' | 'play' | 'clear' | 'dead';
-let phase: Phase = 'intro', pt = 0, msg = '', deadT = 0, st: Stats = null;
+type Phase = 'intro' | 'talk' | 'play' | 'clear' | 'dead';
+let phase: Phase = 'intro', pt = 0, deadT = 0, st: Stats = null;
+let curRef: FightRef | null = null;
 /** im Kampf aktive Fähigkeiten (vom Körper bestimmt, siehe profile.activeAbilities) */
 let active: AbilityId[] = [];
 let magic = false;         // alter Schuss-Boss: Spieler schießt statt zu schlagen
@@ -42,6 +44,91 @@ let glad: Glad | null = null;
 /** kurze Schriftzüge über dem Geschehen (Parade, Schild …) */
 const popups: { text: string; x: number; y: number; t: number; col: string; dur: number }[] = [];
 const popup = (text: string, x: number, y: number, col = '#fff', dur = 0.9) => popups.push({ text, x, y, t: 0, col, dur });
+
+// ---------- Sprüche (der Alte, der Magier) ----------
+/** Zeilen vor dem Kampf; der Gegner wartet, bis sie gesagt sind (oder weggetippt werden) */
+let talk: string[] = [], talkI = 0, talkT = 0;
+const TALK_LINE = 2.8;
+/** einzelner Spruch zwischendurch (Treffer, Stolpern, Niederlage) */
+const bubble = { text: '', t: 0, dur: 0, x: 0 };
+const say = (text: string, dur = 1.6) => { if (text) Object.assign(bubble, { text, t: 0, dur, x: world.foe.x }); };
+const pickLine = (l: string[] | undefined) => (l && l.length ? l[Math.floor(Math.random() * l.length)] : '');
+const speech = () => (glad ? SPEECH[glad.def.id] : undefined);
+
+// ---------- Essenz: Tropfen, die nur die Seele sieht ----------
+interface Drop { x: number; y: number; vx: number; vy: number; v: number; t: number }
+const drops: Drop[] = [];
+let got = 0;    // in diesem Kampf eingesammelt (Shards)
+let dripT = 0;  // nächster kosmetischer Tropfen aus den Nähten des Gegners
+const SOUL_BLUE = ['#58b8ff', '#c8f4ff'];
+/** ein paar Tropfen Essenz quellen aus der Wunde (nur Schmuck, ohne Wert) */
+function seep(x: number, y: number, n: number): void {
+  for (let i = 0; i < n; i++) G.fx.push({ x: x + rnd(-6, 6), y: y + rnd(-8, 8), vx: rnd(-50, 50), vy: rnd(-90, -20), g: 420, life: rnd(.5, .9), col: SOUL_BLUE[i % 2], r: rnd(1.2, 2.2) });
+}
+function spawnDrops(x: number, y: number, shards: number): void {
+  for (const v of dropValues(shards)) drops.push({ x: x + rnd(-6, 6), y, vx: rnd(-120, 120), vy: rnd(-280, -150), v, t: rnd(0, .15) });
+}
+function updDrops(dt: number): void {
+  const p = world.p;
+  for (let i = drops.length - 1; i >= 0; i--) {
+    const d = drops[i];
+    d.t += dt;
+    const dx = p.x - d.x, dy = p.y - 20 - d.y, dist = Math.hypot(dx, dy);
+    if (d.t > .5 && (dist < 80 || d.t > 1.5)) {
+      // die Seele zieht die Essenz an
+      const sp = 160 + (d.t - .5) * 520;
+      d.x += dx / (dist || 1) * sp * dt; d.y += dy / (dist || 1) * sp * dt;
+    } else {
+      d.vy += 760 * dt; d.x += d.vx * dt; d.y += d.vy * dt;
+      if (d.y > GY - 5) { d.y = GY - 5; d.vy *= -.35; d.vx *= .6; }
+      d.x = clamp(d.x, AL + 6, AR - 6);
+    }
+    if (dist < 16) {
+      drops.splice(i, 1);
+      collect(d.v); got += d.v;
+      const big = d.v > 1;
+      burst(d.x, d.y, big ? 14 : 5, '#8fe6ff', big ? 120 : 60);
+      beep(big ? 880 : 1320 + rnd(0, 200), big ? .18 : .05, 'triangle', .04, big ? 440 : 100);
+      popup('+' + (big ? ESSENCE_ICON + d.v / 10 : SHARD_ICON + d.v), p.x, p.y - 56 - (drops.length % 3) * 4, '#9ff0ff', .8);
+    }
+  }
+}
+function drawDrops(): void {
+  ctx.save();
+  for (const d of drops) {
+    const big = d.v > 1, r = big ? 6 : 3.2, bob = Math.sin(G.time * 6 + d.x) * (big ? 1.2 : .8);
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .35 + .15 * Math.sin(G.time * 8 + d.x);
+    circ(ctx, d.x, d.y + bob, r * 2.6, '#2a7aff');
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    if (big) { // Tropfen
+      ctx.beginPath(); ctx.moveTo(d.x, d.y + bob - r * 1.7);
+      ctx.quadraticCurveTo(d.x + r * 1.1, d.y + bob - r * .2, d.x, d.y + bob + r);
+      ctx.quadraticCurveTo(d.x - r * 1.1, d.y + bob - r * .2, d.x, d.y + bob - r * 1.7);
+      ctx.fillStyle = '#58b8ff'; ctx.fill(); ctx.strokeStyle = '#0b1c40'; ctx.lineWidth = 1.2; ctx.stroke();
+      circ(ctx, d.x - r * .3, d.y + bob - r * .2, r * .35, '#e0ffff');
+    } else poly(ctx, [d.x, d.y + bob - r, d.x + r * .8, d.y + bob, d.x, d.y + bob + r, d.x - r * .8, d.y + bob], '#8fe6ff', '#0b1c40', 1);
+  }
+  ctx.restore();
+}
+
+/** Sprechblase über dem Gegner; lange Sätze werden umgebrochen. y = Unterkante der Blase */
+function speechBubble(text: string, x: number, y: number, a = 1): void {
+  ctx.font = 'bold 11px "Trebuchet MS","Segoe UI",Verdana,sans-serif';
+  const lines: string[] = [];
+  for (const word of text.split(' ')) {
+    const cur = lines.length ? lines[lines.length - 1] + ' ' + word : word;
+    if (lines.length && ctx.measureText(cur).width <= 230) lines[lines.length - 1] = cur; else lines.push(word);
+  }
+  const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 18, h = 8 + lines.length * 14;
+  const bx = clamp(x - w / 2, 8, W - 8 - w), by = y - h;
+  ctx.globalAlpha = a;
+  rr(ctx, bx, by, w, h, 8); ctx.fillStyle = '#f4ead4'; ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 1.6; ctx.stroke();
+  const tx = clamp(x, bx + 12, bx + w - 12);
+  poly(ctx, [tx - 5, by + h - 1, tx + 5, by + h - 1, tx - 1, by + h + 8], '#f4ead4', null);
+  ctx.strokeStyle = OUT; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(tx - 5, by + h); ctx.lineTo(tx - 1, by + h + 8); ctx.lineTo(tx + 5, by + h); ctx.stroke();
+  lines.forEach((l, i) => ptxt(l, bx + w / 2, by + 5 + i * 14, '#2a1c1e', 'center', 11, true));
+  ctx.globalAlpha = 1;
+}
 
 // ---------- Pause ----------
 let paused = false, pauseSel = 0;
@@ -90,7 +177,11 @@ function gladFoe(g: Glad): Foe {
       if (phase !== 'play') return false;
       const r = hurtGlad(g, dmg, dir, knock, heavy);
       if (r.ev) gladSound(r.ev);
-      if (r.ok) { burst(g.x, GY - 36, 8, g.def.accent); if (g.hp <= 0) winFight(); }
+      if (r.ok) {
+        burst(g.x, GY - 36, 8, g.def.accent); seep(g.x, GY - 36, 4);
+        if (g.hp <= 0) winFight();
+        else if (!bubble.text && Math.random() < .35) say(pickLine(speech()?.hurt), 1.2);
+      }
       return r.ok;
     },
   };
@@ -99,8 +190,9 @@ function gladFoe(g: Glad): Foe {
 function startFight(ref: FightRef): void {
   st = stats();
   world.p = newPlayer(st);
-  clearArena(); popups.length = 0;
-  phase = 'intro'; pt = 1.7; msg = ''; deadT = 0; G.hitstop = 0;
+  clearArena(); popups.length = 0; drops.length = 0; got = 0; dripT = 1;
+  phase = 'intro'; pt = 1.7; deadT = 0; G.hitstop = 0; curRef = ref;
+  talk = []; talkI = 0; talkT = 0; bubble.text = '';
   if (ref.kind === 'boss') {
     magic = true; glad = null;
     const n = ref.n, d = BOSSES[n - 1];
@@ -114,6 +206,9 @@ function startFight(ref: FightRef): void {
     magic = false; world.b = null;
     glad = createGlad(GLADIATOR[ref.id]);
     world.foe = gladFoe(glad);
+    // Sprüche vor dem Kampf: beim allerersten Treffen andere als danach
+    const sp = SPEECH[ref.id];
+    if (sp) talk = firstTime(ref.id) || !sp.intro.length ? [...sp.first] : [...sp.intro[prof.save.runs % sp.intro.length]];
   }
   beep(196, .15); setTimeout(() => beep(147, .3), 150);
 }
@@ -159,20 +254,18 @@ function hurtBoss(dmg: number): boolean {
   return true;
 }
 
-/** Gegner besiegt: Belohnung, Banner, danach der nächste Kampf */
+/** Gegner besiegt: Essenz quillt heraus und will eingesammelt werden, dann der nächste Kampf */
 function winFight(): void {
-  const p = world.p, foe = world.foe;
+  const foe = world.foe;
   eb.length = 0; hz.length = 0;
   phase = 'clear'; pt = 2.4; G.shake = 12; G.hitstop = BALANCE.hitstop.heavy;
   burst(foe.x, foe.y, 60, magic ? world.b.def.color : glad.def.body, 240); burst(foe.x, foe.y, 30, foe.accent, 160);
+  seep(foe.x, foe.y, 16);
   beep(262, .1); setTimeout(() => beep(330, .1), 100); setTimeout(() => beep(392, .25), 200);
-  const bonus = p.hurt ? 0 : BALANCE.rewards.noHitBonus;
-  const gain = magic ? bossReward(world.b.n, p.hurt) : glad.def.bones + bonus;
-  prof.save.bones += gain;
-  fightWon(gain);
-  if (!magic && R.run) prof.save.best = Math.max(prof.save.best, R.run.won);
-  persist();
-  msg = fmt(p.hurt ? TEXTS.fight.reward : TEXTS.fight.rewardNoHit, { gain, bonus: BALANCE.rewards.noHitBonus });
+  fightWon();
+  spawnDrops(foe.x, foe.y, curRef ? fightReward(curRef) : 0);
+  if (drops.length && firstTime('essenz')) popup(TEXTS.fight.essenceHint, W / 2, 118, '#9ff0ff', 3.2);
+  say(pickLine(speech()?.defeat), 2.4);
 }
 
 function gladSound(e: GladEvent): void {
@@ -188,6 +281,11 @@ function gladSound(e: GladEvent): void {
     case 'guard': beep(820, .08, 'square', .05, 200); popup('SCHILD', glad.x, GY - 96, '#ffd27a'); break;
     case 'clang': beep(1400, .05, 'square', .05, -600); burst(glad.x + glad.f * 12, GY - 40, 8, '#ffd27a', 130); break;
     case 'stagger': beep(300, .2, 'triangle', .05, -150); break;
+    case 'trip': beep(140, .3, 'triangle', .07, -90); say(pickLine(speech()?.trip), 1.6); break;
+    case 'blink':
+      beep(1100, .18, 'sine', .05, -900);
+      burst(glad.fromX, GY - 34, 14, '#3a2c44', 120); burst(glad.x, GY - 30, 16, '#6a4a7a', 150);
+      break;
   }
 }
 
@@ -306,7 +404,16 @@ function updFight(dt: number): void {
   if (G.hitstop > 0) { G.hitstop -= dt; return; }
   const p = world.p;
   pt -= dt;
-  if (phase === 'intro') { if (pt <= 0) phase = 'play'; }
+  if (bubble.text) { bubble.t += dt; if (bubble.t > bubble.dur) bubble.text = ''; }
+  if (phase === 'intro') { if (pt <= 0) phase = talk.length ? 'talk' : 'play'; }
+  else if (phase === 'talk') {
+    // Sprüche: Gegner wartet, Spielfigur darf sich bewegen; Tippen/Enter/Schlag blättert weiter
+    const intent = readIntent();
+    updatePlayer(p, st, intent, dt, { magic, canAct: false, active });
+    talkT += dt;
+    if (talkT > .25 && (ok() || mouse.click || intent.attackPressed)) talkT = TALK_LINE;
+    if (talkT >= TALK_LINE) { talkT = 0; if (++talkI >= talk.length) phase = 'play'; }
+  }
   else if (phase === 'play') {
     const intent = readIntent();
     // Fähigkeit gedrückt, die der Körper nicht hat: kurz erklären, warum nichts passiert
@@ -315,21 +422,26 @@ function updFight(dt: number): void {
     if (intent.dodgePressed && !active.includes('dodge')) missingHint('dodge');
     blockWasHeld = intent.blockHeld;
     updatePlayer(p, st, intent, dt, { magic, canAct: true, active });
-    if (magic) { updBoss(dt); updBullets(dt); } else updGlad(dt);
+    if (magic) { updBoss(dt); updBullets(dt); } else {
+      updGlad(dt);
+      // Essenz sickert ständig aus den Nähten – nur die Seele sieht sie
+      if ((dripT -= dt) <= 0) { dripT = rnd(.5, 1.1); G.fx.push({ x: glad.x + rnd(-9, 9), y: GY - rnd(22, 52), vx: 0, vy: 5, g: 300, life: .7, col: SOUL_BLUE[0], r: 1.3 }); }
+    }
   }
   else if (phase === 'dead') {
     deadT += dt; if (magic) updBullets(dt);
     if (deadT >= .6 && deadT - dt < .6) { beep(260, 2.2, 'sine', .045, 520); beep(392, 2, 'triangle', .02, 700); }
     if (deadT >= 2.4 && deadT - dt < 2.4) { beep(73, 1.6, 'triangle', .1); beep(110, 1.2, 'sine', .05, -30); }
-    if (deadT >= 4.8) endRun('death', fmt(TEXTS.abyss.death, { name: world.foe.name }));
+    if (deadT >= 4.8) endRun('death', world.foe.name);
   }
   else if (phase === 'clear') {
     updatePlayer(p, st, readIntent(), dt, { magic, canAct: false, active });
     if (magic) updBullets(dt);
-    if (pt <= 0) nextFight();
+    updDrops(dt);
+    if (pt <= 0 && !drops.length) nextFight();
   }
   for (let i = popups.length - 1; i >= 0; i--) { popups[i].t += dt; if (popups[i].t > popups[i].dur) popups.splice(i, 1); }
-  for (let i = G.fx.length - 1; i >= 0; i--) { const f = G.fx[i]; f.x += f.vx * dt; f.y += f.vy * dt; f.life -= dt; if (f.life <= 0) G.fx.splice(i, 1); }
+  for (let i = G.fx.length - 1; i >= 0; i--) { const f = G.fx[i]; if (f.g) f.vy += f.g * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.life -= dt; if (f.life <= 0) G.fx.splice(i, 1); }
 }
 
 function legacyDrawWorld(): void {
@@ -388,7 +500,13 @@ function drawFight(): void {
   for (const f of G.fx) { ctx.globalAlpha = clamp(f.life * 4, 0, 1); circ(ctx, f.x, f.y, f.r || 2, f.col); }
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   ctx.drawImage(bg.front, 0, 0, W, H);
+  drawDrops();
   ctx.restore();
+  // Sprechblasen: Sprüche vor dem Kampf oder einzelne Sprüche zwischendurch
+  if (phase === 'talk' && talk[talkI]) {
+    speechBubble(talk[talkI], world.foe.x, GY - 104, clamp(talkT * 6, 0, 1));
+    txt(String(talkI + 1) + '/' + talk.length + '  ·  ' + TEXTS.fight.talkSkip, W / 2, 112, 'rgba(255,255,255,.6)', 'center', 10.5, true);
+  } else if (bubble.text) speechBubble(bubble.text, bubble.x, GY - 104, clamp((bubble.dur - bubble.t) * 4, 0, 1));
   for (const u of popups) { ctx.globalAlpha = clamp((u.dur - u.t) * 2, 0, 1); txt(u.text, u.x, u.y - u.t * 14, u.col, 'center', u.dur > 1 ? 12 : 14, true); }
   ctx.globalAlpha = 1;
 
@@ -411,7 +529,7 @@ function drawFight(): void {
   }
   const AB: Record<AbilityId, [string, string]> = { block: ['⛨ BLOCK', '#e8c060'], jump: ['⤒ SPRUNG', '#7ad07a'], dodge: ['» DASH', '#6fd8ff'] };
   active.forEach((id, i) => txt(AB[id][0] + (st.lvl[id] === 2 ? ' II' : ''), 12 + i * 62, 40, AB[id][1], 'left', 9.5, true));
-  txt((prof.test ? 'TESTMODUS' : 'Rekord ' + prof.save.best) + '   ☠ ' + bonesTxt(), W - 12, 40, '#b0a090', 'right', 12);
+  txt((prof.test ? 'TESTMODUS' : 'Rekord ' + prof.save.best) + '   ' + moneyLabel(), W - 12, 40, '#8fe6ff', 'right', 12);
   if (touch.mode && phase !== 'dead') {
     for (const q of touch.buttons) {
       if (q.id === 'pause') continue;
@@ -443,8 +561,9 @@ function drawFight(): void {
   }
   if (phase === 'clear') {
     band('rgba(0,0,0,.62)');
-    txt(fightNo() >= fightCount() ? TEXTS.fight.clearedLast : TEXTS.fight.cleared, W / 2, 150, '#5ff', 'center', 30, true, true);
-    if (msg) txt(msg, W / 2, 190, '#ffd040', 'center', 13, true);
+    txt(fightNo() >= fightCount() && !magic ? TEXTS.fight.clearedLast : TEXTS.fight.cleared, W / 2, 150, '#5ff', 'center', 30, true, true);
+    const m = drops.length ? TEXTS.fight.collect + ' …' : got ? fmt(TEXTS.fight.collected, { money: moneyTxt(got) }) : '';
+    if (m) txt(m, W / 2, 190, drops.length ? '#9ff0ff' : '#ffd040', 'center', 13, true);
   }
   if(phase==='dead'){
     // alles außer der Leiche versinkt im Schwarz, dann YOU DIED
@@ -516,13 +635,15 @@ export const fightDebug = {
   info: () => ({
     phase, n: fightNo(), name: world.foe ? world.foe.name : '', hp: world.foe ? world.foe.hp : 0,
     php: world.p ? world.p.hp : 0, px: world.p ? world.p.x : 0, py: world.p ? world.p.y : 0, eb: eb.length, pb: pb.length,
-    glad: glad ? { state: glad.state, atk: glad.atk, x: glad.x } : null,
+    glad: glad ? { state: glad.state, atk: glad.atk, x: glad.x, tx: glad.tx } : null,
+    talk: phase === 'talk' ? talk[talkI] : null, drops: drops.length, got,
   }),
   kill: () => {
+    if (phase === 'talk') phase = 'play';
     if (phase !== 'play') return;
     if (glad) { glad.hp = 0; glad.state = 'dead'; winFight(); } else hurtBoss(world.b.hp);
   },
-  die: () => { if (phase === 'play') { world.p.hp = 1; damagePlayer(-world.p.f); } },
+  die: () => { if (phase === 'talk') phase = 'play'; if (phase === 'play') { world.p.hp = 1; damagePlayer(-world.p.f); } },
   /** Gladiator sofort einen Angriff ankündigen lassen */
   attack: (id: GladAttackId) => { if (glad && phase === 'play') { forceAttack(glad, id, world.p.x); gladSound('tele'); } },
   /** Spielfigur an eine Stelle setzen und ausrichten */

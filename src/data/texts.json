@@ -20,38 +20,40 @@
     [
       "Die Gladiatoren der Arena warten auf dich.",
       "Stirbst du, nähst du dich im Leichenhaufen neu zusammen.",
-      "Bezahlt wird mit den Knochen deiner Gegner."
+      "Bezahlt wird mit Seelenessenz – nur du kannst sie sehen."
     ]
   ],
   "victory": {
-    "headline": "Die Arena schweigt",
+    "headline": "Der Magier fällt",
     "lines": [
-      "Kein Gladiator steht mehr.",
+      "Die Arena schweigt.",
       "Doch oben wartet noch mehr.",
       "Welche Macht wohnt der Seele inne?"
     ]
   },
   "fight": {
     "cleared": "Seele befreit",
-    "clearedLast": "Die Arena schweigt",
+    "clearedLast": "Der Magier fällt",
     "died": "YOU DIED",
     "defeatedBy": "Besiegt von {name} · Kampf {n}",
-    "reward": "+{gain} Knochen",
-    "rewardNoHit": "+{gain} Knochen (ohne Treffer +{bonus})",
     "missing": {
       "block": "Kein Block: Schildarme anlegen",
       "jump": "Kein Sprung: Froschbeine anlegen",
       "dodge": "Kein Dash: Läuferbeine anlegen"
     },
-    "inactive": "{name} nicht aktiv: im Leichenhaufen wählen"
+    "inactive": "{name} nicht aktiv: im Leichenhaufen wählen",
+    "collect": "Essenz einsammeln",
+    "collected": "{money} eingesammelt",
+    "essenceHint": "Seelenessenz – nur du kannst sie sehen",
+    "talkSkip": "Tippen / Enter: weiter"
   },
   "abyss": {
     "first": "Deine Seele braucht einen Körper. Näh dir einen zusammen.",
-    "death": "{name} hat deinen Körper zerstört. Knochen und Teile bleiben – näh dich neu zusammen.",
-    "victory": "Alle Gladiatoren besiegt. Ein neuer Lauf beginnt.",
+    "death": "{name} hat deinen Körper zerstört. Essenz und Teile bleiben – näh dich neu zusammen.",
+    "victory": "Der Magier ist besiegt. Ein neuer Lauf beginnt.",
     "test": "Testmodus: alle Teile frei, Start-Kampf am Arena-Knopf wählen. Nichts wird gespeichert.",
     "debug": "Debug: zurück im Abgrund.",
-    "aborted": "Lauf abgebrochen. Knochen und Teile bleiben."
+    "aborted": "Lauf abgebrochen. Essenz und Teile bleiben."
   },
   "controls": {
     "keyboard": "A/D: laufen · W/Leertaste: springen · J/Maus: schlagen · K/S/rechte Maus: blocken · Shift/L: ausweichen",
@@ -127,7 +129,7 @@
       "Block kurz vor dem Treffer heben = Parade: der Gegner taumelt.",
       "Nach jedem Angriff erholt sich der Gegner kurz – dann zuschlagen.",
       "Dein Körper bestimmt die Fähigkeit: Schildarme = Block, Froschbeine = Sprung, Läuferbeine = Ausweichen.",
-      "Neue Teile: einmal antippen zum Auswählen, nochmal zum Kaufen."
+      "Neue Teile: einmal antippen zum Auswählen, nochmal zum Kaufen. Bezahlt wird mit Essenz (10 ◇ = 1 ◆)."
     ],
     "back": "Antippen oder Enter: zurück",
     "keysButton": "⌨ Tasten ändern (T)"
@@ -150,5 +152,88 @@
       "Fertig"
     ],
     "note": "Maus bleibt fest: links schlagen, rechts blocken. Esc öffnet immer die Pause. Menüs: W/S · A/D · Enter."
+  },
+  "money": {
+    "essence": "Essenz",
+    "shards": "Shards",
+    "rate": "10 ◇ Shards = 1 ◆ Essenz"
+  },
+  "summary": {
+    "death": "Lauf beendet",
+    "victory": "Lauf geschafft",
+    "won": "besiegt",
+    "lost": "gefallen",
+    "open": "–",
+    "total": "In diesem Lauf: {money}",
+    "bank": "Vorrat: {money}",
+    "nextDeath": "Tippen / Enter: hinab zum Leichenhaufen",
+    "nextVictory": "Tippen / Enter: zurück in den Abgrund"
+  },
+  "speech": {
+    "vater": {
+      "first": [
+        "He actually did it!",
+        "Eine künstliche Seele … Der Junge hat es wirklich geschafft.",
+        "Na gut. Dann zeig mal, was in dir steckt."
+      ],
+      "intro": [
+        [
+          "Ach, du schon wieder."
+        ],
+        [
+          "Früher hatte ich ein ganzes Imperium.",
+          "Heute hab ich … dich."
+        ],
+        [
+          "Bitte nicht ins Gesicht. Das ist geliehen."
+        ],
+        [
+          "Ich warne dich: Ich war mal sehr wichtig!"
+        ],
+        [
+          "Wieder ein neuer Körper? Steht dir. Irgendwie."
+        ],
+        [
+          "Ich bin nur der Aufwärmkampf, oder?",
+          "Ich bin IMMER der Aufwärmkampf."
+        ]
+      ],
+      "hurt": [
+        "Au!",
+        "Nicht die Nähte!",
+        "Mein Rücken!",
+        "Das gibt Ärger!",
+        "Ich hatte mal Rechte!"
+      ],
+      "defeat": [
+        "Na toll. Wie jedes Mal.",
+        "Ich … leg mich kurz hin.",
+        "Das melde ich! … Irgendwem."
+      ],
+      "trip": [
+        "Uff!",
+        "Wer hat die Wand da hingestellt?!",
+        "Absicht! Das war Absicht!"
+      ]
+    },
+    "magier": {
+      "first": [
+        "Du bist also sein neues Gefäß.",
+        "Zeig mir, ob in dir mehr steckt als sein Wille."
+      ],
+      "intro": [
+        [
+          "Wieder du. Gut."
+        ],
+        [
+          "Du bist schneller geworden, Gefäß."
+        ]
+      ],
+      "hurt": [],
+      "defeat": [
+        "Interessant … Du siehst sie, nicht wahr? Die Essenz."
+      ],
+      "trip": []
+    }
   }
 }

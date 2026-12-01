@@ -1,7 +1,7 @@
 {
   "name": "soulstitch",
   "private": true,
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Soulstitch – 2D-Roguelike im Knochenkolosseum",
   "type": "module",
   "engines": {

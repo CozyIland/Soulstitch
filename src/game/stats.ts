@@ -80,7 +80,7 @@ export function chooseAbilities(st: Stats, limit: number, sel: readonly AbilityI
 export const reach = (s: Stats): number =>
   (s.bs * s.life) / (BALANCE.player.bulletSpeed * BALANCE.player.bulletLife);
 
-/** Knochen für einen besiegten Boss. */
+/** Shards für einen besiegten alten Boss (nur Testmodus, Magie-Vorschau). */
 export function bossReward(n: number, hurt: boolean): number {
   const R = BALANCE.rewards;
   return R.base + n * R.perBoss + (hurt ? 0 : R.noHitBonus);

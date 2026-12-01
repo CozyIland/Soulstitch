@@ -16,7 +16,7 @@ export interface Part {
   id: string;
   n: string; // Name
   d: string; // Beschreibung
-  p: number; // Preis in Knochen (0 = Startteil)
+  p: number; // Preis in Shards (10 Shards = 1 Essenz; 0 = Startteil)
   col: string;
   typ: SlotType;
   look?: string;   // Aussehen an der Figur (render/body.ts)
@@ -55,7 +55,7 @@ export const BALANCE = balanceJson;
 export const TEXTS = textsJson;
 
 // ---------- Gladiatoren (Nahkampf-Gegner) ----------
-export type GladAttackId = 'hieb' | 'feger' | 'sturm';
+export type GladAttackId = 'hieb' | 'feger' | 'sturm' | 'stoss' | 'blink';
 export interface GladAttack {
   name: string;
   tele: number;   // Ankündigung in Sekunden (wird mit teleScale des Gladiators multipliziert)
@@ -66,24 +66,40 @@ export interface GladAttack {
   blockable: boolean;
   low: boolean;   // trifft nur am Boden: überspringen
   speed?: number; // nur Sturmangriff
+  blink?: boolean; // Schattenschritt: erscheint am markierten Punkt hinter der Spielfigur
+  both?: boolean;  // trifft zu beiden Seiten
 }
+/** Aussehen: Gladiator (Standard), der Alte (Vater) oder der Magier */
+export type GladLook = 'gladiator' | 'vater' | 'magier';
 export interface GladiatorDef {
-  id: string; name: string; hp: number; speed: number; bones: number;
+  id: string; name: string; hp: number; speed: number;
+  look?: GladLook;
   pause: [number, number]; // Wartezeit zwischen Angriffen (min, max)
   teleScale: number;       // < 1 = kürzere Ankündigung
   guard: number;           // Wahrscheinlichkeit, nach Treffern den Schild zu heben
   chain: number;           // Wahrscheinlichkeit, direkt einen zweiten Angriff anzuhängen
   attacks: GladAttackId[];
+  clumsy?: boolean;        // stolpert, wenn er beim Sturmangriff gegen die Wand rennt
+  /** ab at (Anteil der Lebenspunkte) kürzere Pausen und Ankündigungen */
+  enrage?: { at: number; pause: number; teleScale: number };
   body: string; metal: string; accent: string;
 }
 export const GLAD_ATTACKS = gladJson.attacks as Record<GladAttackId, GladAttack>;
-export const GLADIATORS = gladJson.gladiators as GladiatorDef[];
+export const GLADIATORS = gladJson.gladiators as unknown as GladiatorDef[];
 export const GLADIATOR: Record<string, GladiatorDef> = Object.fromEntries(GLADIATORS.map((g) => [g.id, g]));
 
 // ---------- Kampf-Reihenfolge eines Runs ----------
 /** Ein Kampf: ein Gladiator (Nahkampf) oder einer der alten Schuss-Bosse (Magie-Vorschau, nur im Testmodus). */
 export type FightRef = { kind: 'gladiator'; id: string } | { kind: 'boss'; n: number };
-export const RUN_FIGHTS: FightRef[] = runJson.fights.map((id) => ({ kind: 'gladiator', id }));
+export const RUN_FIGHTS: FightRef[] = runJson.fights.map((f) => ({ kind: 'gladiator', id: f.id }));
+/** Belohnung in Shards pro Kampf im Run (10 Shards = 1 Essenz) */
+export const RUN_REWARD: Record<string, number> = Object.fromEntries(runJson.fights.map((f) => [f.id, f.shards]));
+export const SHARDS_PER_ESSENCE = runJson.shardsPerEssence;
+
+// ---------- Sprüche (Vater, Magier …) ----------
+/** first: beim allerersten Treffen, intro: danach reihum (eine Gruppe pro Lauf), hurt/trip/defeat: einzelne Sprüche */
+export interface Speech { first: string[]; intro: string[][]; hurt: string[]; trip: string[]; defeat: string[] }
+export const SPEECH = textsJson.speech as Record<string, Speech>;
 
 export function fightName(f: FightRef): string {
   return f.kind === 'gladiator' ? GLADIATOR[f.id].name : BOSSES[f.n - 1].name;

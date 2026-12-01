@@ -1,3 +1,10 @@
 {
-  "fights": ["rekrut", "veteran", "champion"]
+  "shardsPerEssence": 10,
+  "fights": [
+    { "id": "vater",    "shards": 10 },
+    { "id": "rekrut",   "shards": 1 },
+    { "id": "veteran",  "shards": 1 },
+    { "id": "champion", "shards": 1 },
+    { "id": "magier",   "shards": 20 }
+  ]
 }

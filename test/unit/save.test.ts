@@ -18,7 +18,7 @@ test('Stand v2 (Prototyp 0.3) wird übernommen', () => {
   const s = loadSave(memStore({ [LEGACY_KEYS.v2]: JSON.stringify(v2) }));
   assert.equal(s.v, SAVE_VERSION);
   assert.equal(s.best, 12);
-  assert.equal(s.bones, 140);
+  assert.equal(s.shards, 140); // Knochen werden 1 : 1 zu Shards
   assert.deepEqual(s.own, { a3: 2, k2: 1 });
   assert.equal(s.eq.kopf, 'k2');
   assert.equal(s.eq.armR, 'a3');
@@ -45,7 +45,7 @@ test('kaputte Daten führen nicht zum Absturz', () => {
   assert.deepEqual(loadSave(memStore({ [SAVE_KEY]: '{kaputt' })), defaultSave());
   const s = sanitize({ best: 'viel', bones: -5, own: { a3: 99, x9: 1, a0: 3 }, eq: { kopf: 'a3', armL: 'nix' } });
   assert.equal(s.best, 0);
-  assert.equal(s.bones, 0);
+  assert.equal(s.shards, 0);
   assert.deepEqual(s.own, { a3: 2 });  // unbekannte IDs und Startteile fallen weg, Anzahl begrenzt
   assert.equal(s.eq.kopf, 'k0');       // ein Arm passt nicht auf den Kopf
   assert.equal(s.eq.armL, 'a0');
@@ -63,4 +63,19 @@ test('nicht besessene Teile werden abgelegt', () => {
   assert.equal(s.eq.armL, 'a3');
   assert.equal(s.eq.armR, 'a0'); // nur ein Kanonenarm gekauft
   assert.equal(s.eq.kopf, 'k0'); // Doppelschädel nie gekauft
+});
+
+test('Stand v4 → v5: Knochen werden Shards, Läufe und Begegnungen starten leer', () => {
+  const s = sanitize({ v: 4, best: 3, bones: 57, limit: 1, sel: ['dodge'] });
+  assert.equal(s.shards, 57);
+  assert.equal(s.runs, 0);
+  assert.deepEqual(s.seen, []);
+  assert.equal(s.best, 3);
+});
+
+test('Stand v5: Shards gehen vor alten Knochen, Begegnungen ohne Unsinn', () => {
+  const s = sanitize({ v: 5, shards: 12, bones: 99, runs: 4, seen: ['vater', 'vater', 3, 'essenz'] });
+  assert.equal(s.shards, 12);
+  assert.equal(s.runs, 4);
+  assert.deepEqual(s.seen, ['vater', 'essenz']);
 });

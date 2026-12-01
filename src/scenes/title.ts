@@ -1,4 +1,4 @@
-// Titel, Intro-Texte und der Sieg über den letzten Boss
+// Titel, Intro-Texte und die Übersicht der Steuerung
 import { ctx } from '../core/canvas.ts';
 import { W, H, OUT } from '../core/constants.ts';
 import { inR } from '../core/util.ts';
@@ -37,7 +37,7 @@ export const titleScene: Scene = {
     if (mouse.click) { const i = TB.findIndex((r) => inR(r, mouse.x, mouse.y)); pick = i >= 0 ? i : 0; }
     if (KP('KeyH')) pick = 2;
     // Intro nur beim ersten Mal; wer schon gespielt hat, geht direkt in den Abgrund
-    if (pick === 0) { beep(440, .1); if (introSeen || prof.save.best > 0 || prof.save.bones > 0) go('abyss', TEXTS.abyss.first); else go('intro'); }
+    if (pick === 0) { beep(440, .1); if (introSeen || prof.save.best > 0 || prof.save.shards > 0 || prof.save.runs > 0) go('abyss', TEXTS.abyss.first); else go('intro'); }
     else if (pick === 1) { beep(660, .1); enterTestMode(); go('abyss', TEXTS.abyss.test); }
     else if (pick === 2) { beep(520, .06); go('help', 'title'); }
   },
@@ -69,18 +69,6 @@ export const introScene: Scene = {
     backdrop();
     TEXTS.intro[introLine].forEach((l, i) => txt(l, W / 2, 124 + i * 28, '#f0e8d0', 'center', 19, false, true));
     if ((G.time * 2 | 0) % 2) txt(touch.mode ? 'Tippen' : 'Enter', W / 2, 250, '#b0a090', 'center', 13);
-  },
-};
-
-/** Run-Ende nach dem Sieg über den letzten Boss */
-export const victoryScene: Scene = {
-  update() { if (ok() || mouse.click) go('abyss', TEXTS.abyss.victory); },
-  draw() {
-    drawStage(); ctx.fillStyle = 'rgba(8,5,7,.7)'; ctx.fillRect(0, 0, W, H);
-    txt(TEXTS.victory.headline, W / 2, 70, '#ffd040', 'center', 40, true, true);
-    TEXTS.victory.lines.forEach((l, i) => txt(l, W / 2, 140 + i * 26, '#f0e8d0', 'center', 18, false, true));
-    drawBody(W / 2, 290, 2, prof.save.eq, { run: 0 });
-    if ((G.time * 2 | 0) % 2) txt((touch.mode ? 'Tippen' : 'Enter') + ': zurück zum Leichenhaufen', W / 2, 312, '#fff', 'center', 14, true);
   },
 };
 

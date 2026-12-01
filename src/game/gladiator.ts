@@ -2,6 +2,10 @@
 //   Hieb        – von oben, blockbar.                  Antwort: blocken, ausweichen, zurückweichen
 //   Fegeschlag  – flach am Boden, NICHT blockbar.      Antwort: springen, ausweichen, zurückweichen
 //   Sturmangriff – rennt quer durch die Arena.         Antwort: drüberspringen, durchdashen, blocken
+//   Stabstoß     – weit nach vorn, blockbar (Magier).
+//   Schattenschritt – verschwindet, taucht am markierten Punkt hinter der Spielfigur auf und schlägt
+//                  flach zu beiden Seiten (Magier). Antwort: weglaufen, springen, ausweichen
+// Derselbe Ablauf steuert auch den Alten (Vater) und den Magier; sie unterscheiden sich nur in den Daten.
 // Nach jedem Angriff folgt eine Erholung: das Fenster zum Zurückschlagen.
 // Reine Logik ohne Browser; gezeichnet wird in render/gladiator.ts.
 import { GY, AL, AR } from '../core/constants.ts';
@@ -27,10 +31,12 @@ export interface Glad {
   recentT: number;
   flash: number;    // Aufblitzen nach Treffer
   walk: number;     // Laufphase für die Animation
+  tx: number;       // Ziel des Schattenschritts
+  fromX: number;    // Startpunkt des Schattenschritts (für die Darstellung)
 }
 
 /** Ereignisse, die das Kampfmodul in Ton und Effekte übersetzt */
-export type GladEvent = 'tele' | 'swing' | 'charge' | 'wall' | 'guard' | 'clang' | 'stagger';
+export type GladEvent = 'tele' | 'swing' | 'charge' | 'wall' | 'guard' | 'clang' | 'stagger' | 'trip' | 'blink';
 
 /** Ankündigung bei Ketten und Gegenhieb, relativ zur normalen (kürzer, aber noch reagierbar) */
 export const QUICK_TELE = 0.85;
@@ -41,15 +47,26 @@ export function createGlad(def: GladiatorDef, x = 470): Glad {
   return {
     def, x, f: -1, vx: 0, hp: def.hp, max: def.hp,
     state: 'wait', t: 0, dur: 0.8, atk: null, next: pick(def),
-    hitDone: false, chained: false, recent: 0, recentT: 0, flash: 0, walk: 0,
+    hitDone: false, chained: false, recent: 0, recentT: 0, flash: 0, walk: 0, tx: x, fromX: x,
   };
 }
+
+/** Wütend (ab einem Teil der Lebenspunkte): kürzere Pausen und Ankündigungen */
+export const enraged = (g: Glad): boolean => !!g.def.enrage && g.hp > 0 && g.hp <= g.max * g.def.enrage.at;
+const teleScale = (g: Glad): number => g.def.teleScale * (enraged(g) ? g.def.enrage!.teleScale : 1);
+const pauseScale = (g: Glad): number => (enraged(g) ? g.def.enrage!.pause : 1);
+/** Angriffe, die man an einen anderen hängen oder als Gegenhieb nutzen kann (ohne Bewegung) */
+const strikes = (def: GladiatorDef): GladAttackId[] => {
+  const l = def.attacks.filter((id) => !GLAD_ATTACKS[id].speed && !GLAD_ATTACKS[id].blink);
+  return l.length ? l : ['hieb'];
+};
 
 const pick = (def: GladiatorDef): GladAttackId => def.attacks[Math.floor(Math.random() * def.attacks.length)];
 export const attackDef = (g: Glad): GladAttack | null => (g.atk ? GLAD_ATTACKS[g.atk] : null);
 
 /** Gewünschter Abstand zum Spieler, um den nächsten Angriff zu starten */
 function wantDist(id: GladAttackId): [number, number] {
+  if (GLAD_ATTACKS[id].blink) return [0, 999];
   return id === 'sturm' ? [110, 999] : [0, GLAD_ATTACKS[id].range - 8];
 }
 
@@ -61,7 +78,13 @@ function startAttack(g: Glad, id: GladAttackId, px: number, quick = false): void
   g.atk = id;
   g.f = px >= g.x ? 1 : -1;
   g.hitDone = false;
-  setState(g, 'tele', GLAD_ATTACKS[id].tele * g.def.teleScale * (quick ? QUICK_TELE : 1));
+  if (GLAD_ATTACKS[id].blink) {
+    // hinter der Spielfigur auftauchen (an der Wand: so nah wie möglich)
+    const side = Math.sign(px - g.x) || 1;
+    g.fromX = g.x;
+    g.tx = clamp(px + side * 44, AL + GLAD_HALF_W + 6, AR - GLAD_HALF_W - 6);
+  }
+  setState(g, 'tele', GLAD_ATTACKS[id].tele * teleScale(g) * (quick ? QUICK_TELE : 1));
 }
 
 /** Debug/Tests: sofort einen bestimmten Angriff ankündigen */
@@ -104,6 +127,7 @@ export function updateGlad(g: Glad, dt: number, px: number): GladEvent[] {
       if (g.t >= g.dur) {
         const a = attackDef(g)!;
         setState(g, 'act', a.act);
+        if (a.blink) { g.x = g.tx; g.f = px >= g.x ? 1 : -1; ev.push('blink'); }
         ev.push(g.atk === 'sturm' ? 'charge' : 'swing');
       }
       break;
@@ -111,19 +135,23 @@ export function updateGlad(g: Glad, dt: number, px: number): GladEvent[] {
       const a = attackDef(g)!;
       if (g.atk === 'sturm') {
         g.x += g.f * a.speed! * dt;
-        if (g.x <= AL + GLAD_HALF_W || g.x >= AR - GLAD_HALF_W) { ev.push('wall'); endAttack(g); break; }
+        if (g.x <= AL + GLAD_HALF_W || g.x >= AR - GLAD_HALF_W) {
+          ev.push('wall');
+          if (g.def.clumsy) { stagger(g, 1.5); ev.push('trip'); } else endAttack(g);
+          break;
+        }
       }
       if (g.t >= g.dur) endAttack(g);
       break;
     }
     case 'rec':
     case 'stagger':
-      if (g.t >= g.dur) { g.next = pick(g.def); setState(g, 'wait', rnd(g.def.pause[0], g.def.pause[1])); }
+      if (g.t >= g.dur) { g.next = pick(g.def); setState(g, 'wait', rnd(g.def.pause[0], g.def.pause[1]) * pauseScale(g)); }
       break;
     case 'guard':
       g.f = d >= 0 ? 1 : -1;
       // nach dem Schild kommt sofort ein schneller Gegenhieb
-      if (g.t >= g.dur) { startAttack(g, 'hieb', px, true); ev.push('tele'); }
+      if (g.t >= g.dur) { startAttack(g, strikes(g.def)[0], px, true); ev.push('tele'); }
       break;
   }
   g.x = clamp(g.x, AL + GLAD_HALF_W, AR - GLAD_HALF_W);
@@ -131,9 +159,10 @@ export function updateGlad(g: Glad, dt: number, px: number): GladEvent[] {
 
   function endAttack(gg: Glad): void {
     const a = attackDef(gg)!;
-    if (!gg.chained && gg.atk !== 'sturm' && Math.random() < gg.def.chain) {
+    if (!gg.chained && gg.atk !== 'sturm' && Math.random() < gg.def.chain + (enraged(gg) ? 0.2 : 0)) {
       gg.chained = true;
-      startAttack(gg, pick(gg.def) === 'feger' ? 'feger' : 'hieb', px, true);
+      const l = strikes(gg.def);
+      startAttack(gg, l[Math.floor(Math.random() * l.length)], px, true);
       ev.push('tele');
     } else {
       gg.chained = false;
@@ -147,6 +176,7 @@ export function gladAttackBox(g: Glad): Rect | null {
   if (g.state !== 'act' || g.hitDone) return null;
   const a = attackDef(g)!;
   if (g.atk === 'sturm') return { x: g.x - 16, y: GY - 44, w: 32, h: 44 };
+  if (a.both) return { x: g.x - a.range, y: GY - 16, w: a.range * 2, h: 16 };
   const x0 = g.f > 0 ? g.x + 4 : g.x - a.range;
   return a.low ? { x: x0, y: GY - 16, w: a.range - 4, h: 16 } : { x: x0, y: GY - 64, w: a.range - 4, h: 56 };
 }

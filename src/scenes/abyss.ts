@@ -9,8 +9,9 @@ import { txt, ptxt, rr } from '../render/draw.ts';
 import { drawBody, legLength } from '../render/body.ts';
 import { bg, shaftEmbers } from '../render/backgrounds.ts';
 import { soulFlame, soulTrail, updFx, drawFx } from '../render/soul.ts';
-import { PARTS, PART, SLOTS, BALANCE, RUN_FIGHTS, fightName } from '../data/index.ts';
-import { prof, persist, stats, bonesTxt, activeAbilities } from '../game/profile.ts';
+import { PARTS, PART, SLOTS, BALANCE, RUN_FIGHTS, TEXTS, fightName } from '../data/index.ts';
+import { prof, persist, stats, moneyLabel, activeAbilities } from '../game/profile.ts';
+import { moneyTxt } from '../game/currency.ts';
 import { ABILITY_IDS } from '../game/constants.ts';
 import type { AbilityId } from '../game/constants.ts';
 import { canEquip, owned, reach } from '../game/stats.ts';
@@ -39,8 +40,8 @@ function actOpt(i){
   if(prof.save.eq[sl.k]===q.id){oSel=i;pileBuy=-1;return}
   if(canEquip(prof.save,sl,q)){oSel=i;pileBuy=-1;prof.save.eq[sl.k]=q.id;persist();beep(520,.06);stitchFx();return}
   if(pileBuy!==i){oSel=i;pileBuy=i;beep(300,.03);return}   // erstes Antippen: nur auswählen
-  if(prof.save.bones>=q.p){
-    prof.save.bones-=q.p;prof.save.own[q.id]=(prof.save.own[q.id]|0)+1;prof.save.eq[sl.k]=q.id;persist();pileBuy=-1;stitchFx();
+  if(prof.save.shards>=q.p){
+    prof.save.shards-=q.p;prof.save.own[q.id]=(prof.save.own[q.id]|0)+1;prof.save.eq[sl.k]=q.id;persist();pileBuy=-1;stitchFx();
     beep(523,.08);setTimeout(()=>beep(784,.12),80);
   }else beep(110,.2,'sawtooth');
 }
@@ -54,7 +55,8 @@ function drawPileUI(al:number){
   ctx.globalAlpha=al;
   txt('Leichenhaufen',14,8,'#f4ead4','left',26,true,true);
   if(prof.test)txt('TESTMODUS',212,16,'#ffb040','left',13,true);
-  txt('☠ '+bonesTxt()+' Knochen',W-58,12,'#f0e0b0','right',17,true);
+  txt(moneyLabel(),W-58,8,'#8fe6ff','right',17,true);
+  txt(TEXTS.money.rate,W-58,28,'#6e8a96','right',9);
   txt(pileMsg,14,40,'#d0c8b0','left',12);
   const s=stats(),act=activeAbilities(s);
   rr(ctx,8,266,214,86,6);ctx.fillStyle='rgba(16,10,12,.82)';ctx.fill();
@@ -83,11 +85,11 @@ function drawPileUI(al:number){
       txt(q.d,r.x+16,r.y+17,'#d0c8b0','left',9.5);
       const tag=(q.arch?ARCH[q.arch].icon+' '+ARCH[q.arch].n+' +'+(q.pts||1)+'   ':'')+'Größe '+q.size+' · Gewicht '+q.weight;
       txt(tag,r.x+16,r.y+29,q.arch?ARCH[q.arch].col:'#8a7a70','left',9,true);
-      const n=owned(prof.save,q.id),stt=on?['ANGELEGT','#5ff']:ce?['anlegen','#8fe6ff']:['☠ '+q.p+(pair&&n===1?' (2.)':''),prof.save.bones>=q.p?'#ffd878':'#ff6050'];
+      const n=owned(prof.save,q.id),stt=on?['ANGELEGT','#5ff']:ce?['anlegen','#8fe6ff']:[moneyTxt(q.p)+(pair&&n===1?' (2.)':''),prof.save.shards>=q.p?'#8fe6ff':'#ff6050'];
       txt(stt[0],r.x+r.w-8,r.y+4,stt[1],'right',10,true)});
   }
   const hint=(()=>{if(pSel>=7)return'';const sl=SLOTS[pSel],q=PARTS[sl.t][pileBuy];
-    if(q)return prof.save.bones>=q.p?'Nochmal antippen: für '+q.p+' Knochen kaufen':'Zu wenig Knochen ('+prof.save.bones+'/'+q.p+')';
+    if(q)return prof.save.shards>=q.p?'Nochmal antippen: für '+moneyTxt(q.p)+' kaufen':'Zu wenig Essenz ('+moneyTxt(prof.save.shards)+' von '+moneyTxt(q.p)+')';
     return sl.t==='arm'||sl.t==='bein'?'Wirkt pro '+(sl.t==='arm'?'Arm':'Bein')+', zwei gleiche verdoppeln.':'Antippen: anlegen oder kaufen'})();
   txt(hint,W-14,285,pileBuy>=0?'#ffd878':'#9a8a80','right',10,pileBuy>=0);
   // Kampf-Knopf

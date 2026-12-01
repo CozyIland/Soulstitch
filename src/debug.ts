@@ -10,7 +10,7 @@ import type { GladAttackId } from './data/index.ts';
 import { fightDebug } from './game/fight.ts';
 
 const ACTIONS: Record<string, () => void> = {
-  bones: () => { prof.save.bones += 100; persist(); },
+  essence: () => { prof.save.shards += 100; persist(); },
   win: () => fightDebug.kill(),
   god: () => { G.debug.god = !G.debug.god; },
   die: () => fightDebug.die(),
@@ -58,7 +58,7 @@ export function initDebug(): void {
     attack: (id: GladAttackId) => fightDebug.attack(id),
     place: (x: number, f: number) => fightDebug.place(x, f),
     gladAt: (x: number) => fightDebug.gladAt(x),
-    bones: (n: number) => { prof.save.bones = n; },
+    shards: (n: number) => { prof.save.shards = n; },
     pile: () => go('abyss', 'Test'),
     kill: ACTIONS.win,
     die: ACTIONS.die,

@@ -7,8 +7,8 @@ import { canEquip, maxOwn } from './stats.ts';
 import { ABILITY_IDS } from './constants.ts';
 import type { AbilityId } from './constants.ts';
 
-/** v4: Archetypen – Fähigkeits-Limit und gewählte Fähigkeiten */
-export const SAVE_VERSION = 4;
+/** v5: Shards/Essenz statt Knochen (1 Knochen = 1 Shard), Anzahl der Läufe. v4: Fähigkeits-Limit und Wahl. */
+export const SAVE_VERSION = 5;
 export const SAVE_KEY = 'soulstitch-save';
 /** v2: Leichenhaufen mit Knochen (Prototyp 0.3), v1: erster Prototyp, nur der Rekord zählt noch. */
 export const LEGACY_KEYS = { v2: 'soulstitch2', v1: 'soulstitch' } as const;
@@ -16,7 +16,9 @@ export const LEGACY_KEYS = { v2: 'soulstitch2', v1: 'soulstitch' } as const;
 export interface SaveData {
   v: number;
   best: number;
-  bones: number;
+  shards: number;     // Währung: 10 Shards = 1 Seelenessenz
+  runs: number;       // begonnene Läufe
+  seen: string[];     // schon Getroffenes (z. B. 'vater', 'magier', 'essenz'): Erstbegegnungen nur einmal
   own: Record<string, number>;
   eq: Equip;
   limit: number;      // wie viele Fähigkeiten gleichzeitig aktiv sein dürfen
@@ -32,7 +34,7 @@ export function defaultEquip(): Equip {
 }
 
 export function defaultSave(): SaveData {
-  return { v: SAVE_VERSION, best: 0, bones: 0, own: {}, eq: defaultEquip(), limit: BALANCE.archetype.startLimit, sel: [] };
+  return { v: SAVE_VERSION, best: 0, shards: 0, runs: 0, seen: [], own: {}, eq: defaultEquip(), limit: BALANCE.archetype.startLimit, sel: [] };
 }
 
 const int = (v: unknown, lo: number, hi: number): number => {
@@ -41,12 +43,14 @@ const int = (v: unknown, lo: number, hi: number): number => {
 };
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 
-/** Macht aus beliebigen Daten (v2, v3 oder v4) einen gültigen Speicherstand. */
+/** Macht aus beliebigen Daten (v2 bis v5) einen gültigen Speicherstand. Bis v4 hießen die Shards „Knochen“. */
 export function sanitize(raw: unknown): SaveData {
   const s = defaultSave();
   if (!isObj(raw)) return s;
   s.best = int(raw.best, 0, 999);
-  s.bones = int(raw.bones, 0, Number.MAX_SAFE_INTEGER);
+  s.shards = int(raw.shards ?? raw.bones, 0, Number.MAX_SAFE_INTEGER);
+  s.runs = int(raw.runs, 0, Number.MAX_SAFE_INTEGER);
+  if (Array.isArray(raw.seen)) s.seen = [...new Set(raw.seen.filter((x): x is string => typeof x === 'string' && x.length < 40))].slice(0, 200);
   if (raw.limit !== undefined) s.limit = int(raw.limit, 1, ABILITY_IDS.length);
   if (Array.isArray(raw.sel)) s.sel = [...new Set(raw.sel)].filter((id): id is AbilityId => (ABILITY_IDS as readonly unknown[]).includes(id));
   if (isObj(raw.own)) {

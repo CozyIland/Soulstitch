@@ -1,7 +1,7 @@
 // Zentrale Szenenverwaltung. Jeder Szenenwechsel läuft über go().
 //
-//   title → intro → abyss ⇄ (possess → fight … fight) → descent → abyss
-//                                              └→ victory → abyss
+//   title → intro → abyss ⇄ (possess → fight … fight) → summary → descent → abyss   (Tod)
+//                                                               └→ abyss             (Sieg)
 import { G } from '../core/state.ts';
 import type { SceneName } from '../core/state.ts';
 

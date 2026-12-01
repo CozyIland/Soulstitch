@@ -5,8 +5,9 @@ import type { Page } from '@playwright/test';
 
 interface DbgState {
   scene: string; phase: string; n: number; name: string; hp: number; php: number; pb: number; py: number;
-  glad: { state: string; atk: string | null; x: number } | null;
-  run: { i: number } | null; last: { result: string } | null;
+  glad: { state: string; atk: string | null; x: number; tx: number } | null;
+  talk: string | null; drops: number; got: number;
+  run: { i: number; shards: number } | null; last: { result: string; shards: number; won: number } | null;
 }
 type DbgApi = Record<string, (...a: unknown[]) => unknown> & { s: DbgState };
 const dbg = (page: Page) => page.evaluate(() => (window as unknown as { __dbg: DbgApi }).__dbg.s);
@@ -63,13 +64,13 @@ test.describe('Ablauf', () => {
     await tap(page, 200, 258);
     for (let i = 0; i < 4; i++) await tap(page, 320, 200);
     await waitScene(page, 'abyss');
-    await call(page, 'bones', 100);
+    await call(page, 'shards', 100);
     await tap(page, 300, 62 + 4 * 31 + 10);  // Platz „Rechter Arm“
     await tap(page, 500, 62 + 4 * 44 + 20);  // Kanonenarm (5. Karte): auswählen
     await tap(page, 500, 62 + 4 * 44 + 20);  // … und kaufen
     const s = await save(page);
-    expect(s.v).toBe(4);
-    expect(s.bones).toBe(75);
+    expect(s.v).toBe(5);
+    expect(s.shards).toBe(75);
     expect(s.own.a3).toBe(1);
     expect(s.eq.armR).toBe('a3');
   });
@@ -82,20 +83,68 @@ test.describe('Ablauf', () => {
     expect((await dbg(page)).run?.i).toBe(1);
     await waitPhase(page, 'play');
     await call(page, 'die');
-    await waitScene(page, 'descent');
+    await waitScene(page, 'summary');            // Auswertung nach YOU DIED
     expect((await dbg(page)).last?.result).toBe('death');
+    expect((await dbg(page)).last?.shards).toBe(1);
+    await page.waitForTimeout(700); // Auswertung nimmt Eingaben erst nach 0,6 s an
+    await tap(page, 320, 200);
+    await waitScene(page, 'descent');
     await waitScene(page, 'abyss');
     const s = await save(page);
     expect(s.best).toBe(1);
-    expect(s.bones).toBe(5 + 2); // Rekrut: 5 Knochen + 2 ohne Treffer
+    expect(s.shards).toBe(1); // Rekrut: ein Shard
   });
 
-  test('Sieg über den letzten Gladiator beendet den Run', async ({ page }) => {
-    await call(page, 'fight', 'champion');
-    await waitPhase(page, 'play');
+  test('Sieg über den Magier beendet den Run mit Auswertung', async ({ page }) => {
+    await call(page, 'fight', 'magier');
+    await waitPhase(page, 'talk'); // erst nach dem Intro-Banner
     await call(page, 'kill');
-    await waitScene(page, 'victory');
-    expect((await dbg(page)).last?.result).toBe('victory');
+    await expect.poll(async () => (await dbg(page)).drops).toBeGreaterThan(0);
+    await waitScene(page, 'summary');
+    const s = await dbg(page);
+    expect(s.last?.result).toBe('victory');
+    expect(s.last?.shards).toBe(20); // zwei ganze Essenzen
+    await page.waitForTimeout(700);
+    await tap(page, 320, 200);
+    await waitScene(page, 'abyss');
+    expect((await save(page)).shards).toBe(20);
+  });
+
+  test('erster Lauf: der Alte sagt „He actually did it!“, die Essenz wird gutgeschrieben', async ({ page }) => {
+    await call(page, 'fight', 'vater');
+    await expect.poll(async () => (await dbg(page)).talk).toBe('He actually did it!');
+    expect((await dbg(page)).phase).toBe('talk');
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await dbg(page)).talk).not.toBe('He actually did it!');
+    await page.screenshot({ path: 'test-results/vater-spruch.png' });
+    await call(page, 'kill');
+    await expect.poll(async () => (await dbg(page)).name, { timeout: 10_000 }).toBe('Rekrut');
+    expect((await dbg(page)).run?.shards).toBe(10);
+    const s = await save(page);
+    expect(s.shards).toBe(10);
+    expect(s.seen).toContain('vater');
+    expect(s.runs).toBe(1);
+    // zweiter Lauf: ein anderer Spruch
+    await call(page, 'fight', 'vater');
+    await expect.poll(async () => (await dbg(page)).phase).toBe('talk');
+    expect((await dbg(page)).talk).not.toBe('He actually did it!');
+  });
+
+  test('der Magier: alle Angriffe laufen ohne Fehler', async ({ page }) => {
+    await call(page, 'god', true);
+    await call(page, 'fight', 'magier');
+    await expect.poll(async () => (await dbg(page)).phase).toBe('talk');
+    // Sprüche wegtippen
+    for (let i = 0; i < 4 && (await dbg(page)).phase === 'talk'; i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(350); }
+    await waitPhase(page, 'play');
+    for (const atk of ['stoss', 'feger', 'blink']) {
+      await page.evaluate((a) => { const d = (window as unknown as { __dbg: DbgApi }).__dbg; d.place(200, 1); d.gladAt(420); d.attack(a); }, atk);
+      await page.waitForTimeout(atk === 'blink' ? 600 : 350);
+      await page.screenshot({ path: `test-results/magier-${atk}.png` });
+      if (atk === 'blink') expect((await dbg(page)).glad?.tx).toBe(156); // hinter der Spielfigur (von ihm aus)
+      await page.waitForTimeout(1500);
+    }
+    expect((await dbg(page)).phase).toBe('play');
   });
 
   test('Testmodus speichert nichts und zeigt Debug-Werkzeuge', async ({ page }) => {
@@ -117,10 +166,10 @@ test.describe('Ablauf', () => {
     await call(page, 'fight', 'rekrut');
     await waitPhase(page, 'play');
     await call(page, 'kill');
-    await expect.poll(() => page.evaluate(() => localStorage.getItem('soulstitch-save'))).not.toBeNull();
+    await expect.poll(async () => (await save(page))?.shards).toBe(34);
     const s = await save(page);
     expect(s.best).toBe(4);
-    expect(s.bones).toBe(33 + 7);
+    expect(s.shards).toBe(33 + 1); // alte Knochen → Shards, Rekrut gibt einen
     expect(s.eq.kopf).toBe('k2');
   });
 });
@@ -363,7 +412,7 @@ test.describe('alte Bosse (Magie-Vorschau)', () => {
     await call(page, 'fight', 30);
     await waitPhase(page, 'play');
     await call(page, 'kill');
-    await waitScene(page, 'victory');
+    await waitScene(page, 'summary');
   });
 });
 

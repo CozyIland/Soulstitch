@@ -32,9 +32,9 @@ npm run check          # alles zusammen
 - Paketversionen exakt pinnen und nur Versionen nehmen, die mindestens zwei Wochen alt sind.
 
 ## Code-Regeln
-- **Inhalte gehören in `src/data/*.json`** (Teile, Gladiatoren, Kampf-Reihenfolge, Balance, Texte, Tastenbelegung),
+- **Inhalte gehören in `src/data/*.json`** (Teile, Gegner, Kampf-Reihenfolge und Belohnung, Balance, Texte und Sprüche, Tastenbelegung),
   nicht in den Code. `src/data/index.ts` typisiert sie.
-- **Reine Logik ohne Browser** (testbar mit `node --test`): `data/`, `game/stats.ts`, `game/save.ts`, `game/abilities.ts`,
+- **Reine Logik ohne Browser** (testbar mit `node --test`): `data/`, `game/stats.ts`, `game/save.ts`, `game/abilities.ts`, `game/currency.ts`,
   `game/gladiator.ts`, `game/world.ts`, `core/keymap.ts`. Diese dürfen nichts importieren, das beim Laden `document`/`window` anfasst.
 - Imports mit `.ts`-Endung, Typ-Imports mit `import type`, JSON mit `with { type: 'json' }` (sonst scheitert `node --test`).
 - `tsconfig` hat `strict: false` und `noImplicitAny: false` (portierter Prototyp-Code). Achtung: Indexzugriffe wie `obj[2]`
@@ -42,7 +42,7 @@ npm run check          # alles zusammen
 - Szenenwechsel nur über `go()` in `src/game/scenes.ts`. Runs über `src/game/run.ts`.
 - Spieler-Eingaben über Aktionen (`act`/`actP` in `core/bindings.ts`), nicht über feste Tasten. Touch-Knöpfe melden sich als
   virtuelle Tasten `v:<aktion>`.
-- Speicherstand hat eine Versionsnummer (`game/save.ts`, aktuell v4). Bei Formatänderungen Version erhöhen, Migration + Test schreiben.
+- Speicherstand hat eine Versionsnummer (`game/save.ts`, aktuell v5). Bei Formatänderungen Version erhöhen, Migration + Test schreiben.
 - Gemeinsamer Grafikstil: Umriss `LW` unabhängig von der Größe, Licht von oben links, Nähte; Farben warm (Welt) + Seelenblau (Seele/Auswahl).
 - `window.__dbg` (in `src/debug.ts`) ist die Schnittstelle für Browser-Tests – bei neuen Funktionen dort Hooks ergänzen.
 

@@ -8,7 +8,8 @@ import { resize } from './render/backgrounds.ts';
 import { registerScene, updateScene, drawScene } from './game/scenes.ts';
 import { fightScene } from './game/fight.ts';
 import { abyssScene, descentScene, possessScene } from './scenes/abyss.ts';
-import { titleScene, introScene, victoryScene, helpScene } from './scenes/title.ts';
+import { titleScene, introScene, helpScene } from './scenes/title.ts';
+import { summaryScene } from './scenes/summary.ts';
 import { keysScene } from './scenes/keys.ts';
 import { initDebug } from './debug.ts';
 
@@ -18,7 +19,7 @@ registerScene('abyss', abyssScene);
 registerScene('descent', descentScene);
 registerScene('possess', possessScene);
 registerScene('fight', fightScene);
-registerScene('victory', victoryScene);
+registerScene('summary', summaryScene);
 registerScene('help', helpScene);
 registerScene('keys', keysScene);
 

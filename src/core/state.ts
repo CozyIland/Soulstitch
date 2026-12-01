@@ -1,5 +1,5 @@
 // Zustand, den mehrere Teile des Spiels gemeinsam nutzen.
-export type SceneName = 'title' | 'intro' | 'abyss' | 'descent' | 'possess' | 'fight' | 'victory' | 'help' | 'keys';
+export type SceneName = 'title' | 'intro' | 'abyss' | 'descent' | 'possess' | 'fight' | 'summary' | 'help' | 'keys';
 
 export interface Particle {
   x: number; y: number; vx: number; vy: number;

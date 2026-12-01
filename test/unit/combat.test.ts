@@ -3,13 +3,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolveHit, ABILITY_IDS, JUMP, DODGE, BLOCK } from '../../src/game/abilities.ts';
 import type { Intent } from '../../src/game/abilities.ts';
-import { createGlad, updateGlad, gladAttackBox, hurtGlad, forceAttack, gladDeflected } from '../../src/game/gladiator.ts';
+import { createGlad, updateGlad, gladAttackBox, hurtGlad, forceAttack, gladDeflected, enraged } from '../../src/game/gladiator.ts';
 import { overlap, playerBox } from '../../src/game/world.ts';
 import type { Player } from '../../src/game/world.ts';
 import { computeStats } from '../../src/game/stats.ts';
 import { defaultEquip } from '../../src/game/save.ts';
-import { GLADIATOR, GLADIATORS, GLAD_ATTACKS, RUN_FIGHTS, BALANCE } from '../../src/data/index.ts';
-import { GY } from '../../src/core/constants.ts';
+import { GLADIATOR, GLADIATORS, GLAD_ATTACKS, RUN_FIGHTS, RUN_REWARD, SPEECH, BALANCE } from '../../src/data/index.ts';
+import { GY, AR } from '../../src/core/constants.ts';
 
 const player = (o: Partial<Player> = {}): Player => ({
   x: 260, y: GY, vy: 0, vx: 0, gnd: true, hp: 1, inv: 0, iv: 0, cd: 0, dcd: 0, dashT: 0, jb: 0,
@@ -96,7 +96,7 @@ test('Daten: Gladiatoren, Angriffe und Kampf-Reihenfolge sind gültig', () => {
   assert.ok(RUN_FIGHTS.length > 0);
   for (const f of RUN_FIGHTS) assert.ok(f.kind === 'gladiator' && GLADIATOR[f.id], JSON.stringify(f));
   for (const g of GLADIATORS) {
-    assert.ok(g.hp > 0 && g.speed > 0 && g.bones >= 0, g.id);
+    assert.ok(g.hp > 0 && g.speed > 0, g.id);
     assert.ok(g.pause[0] <= g.pause[1], g.id);
     for (const a of g.attacks) assert.ok(GLAD_ATTACKS[a], `${g.id}: ${a}`);
   }
@@ -105,4 +105,50 @@ test('Daten: Gladiatoren, Angriffe und Kampf-Reihenfolge sind gültig', () => {
     assert.ok(!(a.low && a.blockable), `${id}: tiefe Angriffe sollen nicht blockbar sein`);
   }
   assert.equal(BALANCE.melee.combo.length, 3);
+});
+
+test('Run: der Alte zuerst, der Magier zuletzt; Belohnung wie besprochen', () => {
+  const ids = RUN_FIGHTS.map((f) => (f.kind === 'gladiator' ? f.id : ''));
+  assert.equal(ids[0], 'vater');
+  assert.equal(ids.at(-1), 'magier');
+  // Kampf 1 gibt eine ganze Essenz, Kampf 2–4 je einen Shard, Kampf 5 zwei Essenzen
+  assert.deepEqual(ids.map((id) => RUN_REWARD[id]), [10, 1, 1, 1, 20]);
+  assert.equal(SPEECH.vater.first[0], 'He actually did it!');
+  for (const [id, sp] of Object.entries(SPEECH)) {
+    assert.ok(GLADIATOR[id], `Sprüche für unbekannten Gegner ${id}`);
+    assert.ok(sp.first.length > 0 && sp.defeat.length > 0, id);
+  }
+});
+
+test('Schattenschritt: der Magier taucht hinter der Spielfigur auf und trifft zu beiden Seiten', () => {
+  const g = createGlad(GLADIATOR.magier, 470);
+  forceAttack(g, 'blink', 200);
+  assert.equal(g.tx, 156); // hinter der Spielfigur (von ihm aus gesehen)
+  let ev: string[] = [];
+  for (let i = 0; i < 100 && g.state === 'tele'; i++) ev = updateGlad(g, 0.02, 200);
+  assert.equal(g.state, 'act');
+  assert.ok(ev.includes('blink'));
+  assert.equal(g.x, 156);
+  assert.equal(g.f, 1); // schaut zur Spielfigur
+  const box = gladAttackBox(g)!;
+  assert.ok(overlap(box, playerBox(player({ x: 200 }))), 'trifft die Spielfigur');
+  assert.ok(overlap(box, playerBox(player({ x: 115 }))), 'trifft auch hinter ihm');
+  assert.ok(!overlap(box, playerBox(player({ x: 200, y: GY - 30 }))), 'drüberspringen geht');
+});
+
+test('der Magier wird ab halben Lebenspunkten wütend', () => {
+  const g = createGlad(GLADIATOR.magier);
+  assert.equal(enraged(g), false);
+  g.hp = Math.floor(g.max / 2);
+  assert.equal(enraged(g), true);
+  assert.equal(enraged(createGlad(GLADIATOR.rekrut)), false);
+});
+
+test('der Alte stolpert, wenn er beim Sturmangriff gegen die Wand rennt', () => {
+  const g = createGlad(GLADIATOR.vater, AR - 60);
+  forceAttack(g, 'sturm', AR - 10);
+  const ev: string[] = [];
+  for (let i = 0; i < 200 && g.state !== 'stagger'; i++) ev.push(...updateGlad(g, 0.02, AR - 10));
+  assert.equal(g.state, 'stagger');
+  assert.ok(ev.includes('trip'));
 });
